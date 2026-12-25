@@ -1,0 +1,15 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated files
+.venv/
+__pycache__/
+node_modules/
+
+# System files
+.DS_Store
+Thumbs.db
