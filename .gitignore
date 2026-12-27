@@ -13,3 +13,12 @@ node_modules/
 # System files
 .DS_Store
 Thumbs.db
+
+# Voice recordings are private
+*.m4a
+*.mp3
+*.wav
+*.ogg
+*.opus
+*.aac
+*.webm
