@@ -4,7 +4,9 @@ Our entry for the Sarvam Year-End Hackathon, December 25 to 29, 2026, in the Hit
 
 A voice coach that helps a mother look after her health in the small gaps of her day at home. It coaches gentle strength moves while the food cooks, and easy indoor steps after she eats. It speaks Tamil, and she can answer by voice or with big buttons.
 
-**Status:** Day 3. The first version runs on our own computer. It has been tested with computer-made Tamil voices, not yet with a real person or in a real kitchen. "Five minutes" is a working name.
+**Try it:** https://five-minutes-coach.onrender.com
+
+**Status:** Day 3. The first version is live. It has been tested with computer-made Tamil voices, not yet with a real person or in a real kitchen. "Five minutes" is a working name.
 
 ## What it does
 
