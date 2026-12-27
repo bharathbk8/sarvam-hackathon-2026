@@ -22,3 +22,12 @@ Thumbs.db
 *.opus
 *.aac
 *.webm
+
+# The coach's own voice is part of the app
+!web/public/voice/**/*.mp3
+
+# How many credits this computer has used
+data/
+
+# Built page
+web/dist/

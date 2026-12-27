@@ -1,0 +1,105 @@
+:root {
+  --rice: #f3f6f1;
+  --ink: #12302a;
+  --leaf: #0d5a4a;
+  --turmeric: #f7bc0a;
+  --kumkum: #b81f3a;
+  --back: var(--rice);
+  --front: var(--ink);
+  font-family: "Baloo Thambi 2", "Noto Sans Tamil", system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+/* The whole screen changes color, so she can read it from across the kitchen. */
+body { background: var(--back); color: var(--front); transition: background 0.3s; min-height: 100dvh; }
+body[data-screen="moving"] { --back: var(--turmeric); cursor: pointer; }
+body[data-screen="paused"] { --back: var(--kumkum); --front: white; }
+body.live { --back: var(--leaf); --front: white; }
+
+#app {
+  min-height: 100dvh;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.1rem;
+}
+
+.both { display: block; }
+.both > span, .both > small { display: block; }
+.both > small { font-size: max(0.95rem, 0.6em); font-weight: 500; opacity: 0.8; line-height: 1.3; }
+
+h1 { font-size: clamp(2.9rem, 14vw, 4rem); font-weight: 700; line-height: 1.12; }
+h1.both > small { font-size: 1.25rem; margin-top: 0.4rem; }
+h2 { font-size: clamp(1.6rem, 7vw, 2.1rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+header p { font-size: 1.25rem; margin-top: 1.25rem; }
+footer { display: grid; gap: 0.7rem; font-size: 1rem; border-top: 2px solid currentColor; padding-top: 1rem; }
+footer .both > small { font-size: 0.9rem; }
+
+button {
+  font: inherit;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  min-height: 4.4rem;
+  width: 100%;
+  padding: 0.7rem 1.2rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 1.1rem;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active { transform: translateY(2px); }
+button:focus-visible { outline: 4px solid var(--front); outline-offset: 3px; }
+button.main { background: var(--turmeric); }
+button.warn { color: var(--kumkum); border-color: var(--kumkum); }
+button.stop { background: var(--ink); color: white; }
+button.quiet { background: transparent; color: inherit; border-color: currentColor; min-height: 3.6rem; font-size: 1.15rem; }
+button.huge { font-size: 2.2rem; min-height: 7rem; text-align: center; }
+button.kind { min-height: 6.2rem; font-size: 1.7rem; border-left-width: 1rem; }
+button.cooking { border-left-color: var(--kumkum); }
+button.steps { border-left-color: var(--turmeric); }
+button.free { border-left-color: var(--leaf); }
+
+.choices { display: grid; gap: 0.7rem; }
+.row { display: flex; gap: 0.7rem; align-items: center; }
+.row > * { flex: 1; }
+.row > p { text-align: right; }
+
+.status { min-height: 3.2rem; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 0.9rem; }
+.status.live::before {
+  content: "";
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--turmeric);
+  animation: pulse 1s infinite alternate;
+}
+@keyframes pulse { to { transform: scale(0.55); } }
+
+.clock { font-size: clamp(4.5rem, 24vw, 7rem); font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; min-height: 0.9em; }
+
+.figure svg { display: block; height: min(40dvh, 21rem); margin: 0 auto; }
+.figure path { fill: none; stroke: var(--ink); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.figure .body { stroke: var(--kumkum); stroke-width: 25; }
+.figure .scene { stroke: white; stroke-width: 7; }
+.figure circle { fill: var(--ink); }
+
+.kolam svg { display: block; width: 100%; max-height: 4.5rem; }
+.kolam path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.kolam .faint { opacity: 0.2; }
+.kolam .drawn { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.25s linear; }
+.kolam circle { fill: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before { animation: none !important; transition: none !important; }
+}

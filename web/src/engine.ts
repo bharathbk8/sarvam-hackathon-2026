@@ -1,0 +1,204 @@
+// Decides what happens next. It makes no sound and calls no server, so every
+// path can be tested without a phone, a cooker or a meal.
+
+import safeList from "../../shared/moves.json";
+
+export type Kind = "cooking" | "free" | "steps";
+export type Question = "start" | "hurts" | "steps_when" | "set_end" | "ready";
+export type Soreness = "sore_knee" | "sore_shoulder";
+export type Meaning =
+  | "five_minutes" | "eaten" | "free"
+  | "fine" | Soreness
+  | "now" | "later"
+  | "done" | "tired" | "ready"
+  | "pain" | "dizzy" | "stop" | "unclear";
+export type End = "finished" | "tired" | "pain" | "dizzy" | "stopped" | "unclear" | "limit";
+export type TimerName = "wait" | "set" | "rest" | "stove" | "give_up";
+export type Screen = "home" | "asking" | "planning" | "waiting" | "moving" | "resting" | "paused" | "ended";
+
+export interface MoveSet {
+  move: string;
+  seconds: number;
+}
+
+export interface State {
+  screen: Screen;
+  kind?: Kind;
+  question?: Question;
+  askedAgain: boolean;
+  sets: MoveSet[];
+  setsDone: number;
+  easy: boolean;
+  end?: End;
+}
+
+export type Event =
+  | { type: "open" }
+  | { type: "choose"; kind: Kind }
+  | { type: "heard"; question: Question; meaning: Meaning; text: string }
+  | { type: "planned"; sets: MoveSet[] }
+  | { type: "timer"; name: TimerName }
+  | { type: "whistle" }
+  | { type: "stop" };
+
+export type Effect =
+  | { do: "say"; lines: string[] }
+  | { do: "listen"; question: Question }
+  | { do: "plan"; kind: Kind; soreness: Soreness | null; said: string }
+  | { do: "timer"; name: TimerName; seconds: number }
+  | { do: "move"; move: string; seconds: number };
+
+export interface Step {
+  state: State;
+  /** Left out when the event changes nothing. */
+  effects?: Effect[];
+}
+
+export const WAIT_SECONDS = 15 * 60;
+const REST_SECONDS = 20;
+const STOVE_SECONDS = 20;
+const GIVE_UP_SECONDS = 5 * 60;
+const EASY_SHARE = 2 / 3;
+
+const say = (...lines: string[]): Effect => ({ do: "say", lines });
+
+export const begin = (): State => ({ screen: "home", askedAgain: false, sets: [], setsDone: 0, easy: false });
+
+export function next(state: State, event: Event, minutesLeft: number): Step {
+  const idle = state.screen === "home" || state.screen === "ended";
+  switch (event.type) {
+    case "open":
+      return idle ? ask(begin(), "start") : { state };
+    case "choose":
+      return idle ? start(event.kind, minutesLeft) : { state };
+    case "stop":
+      return idle ? { state } : finish(state, "stopped");
+    case "whistle":
+      return whistle(state, minutesLeft);
+    case "planned":
+      if (state.screen !== "planning") return { state };
+      return event.sets.length ? move({ ...state, sets: event.sets }) : finish(state, "stopped");
+    case "timer":
+      return timer(state, event.name);
+    case "heard":
+      return heard(state, event, minutesLeft);
+  }
+}
+
+function start(kind: Kind, minutesLeft: number): Step {
+  const state = { ...begin(), kind };
+  if (minutesLeft < safeList.sessions[kind].minutes) return finish(state, "limit");
+  return ask(state, kind === "steps" ? "steps_when" : "hurts");
+}
+
+function ask(state: State, question: Question, ...before: string[]): Step {
+  const screen = question === "start" ? "home" : question === "ready" ? "paused" : "asking";
+  return {
+    state: { ...state, screen, question, askedAgain: false },
+    effects: [say(...before, `ask_${question}`), { do: "listen", question }],
+  };
+}
+
+function move(state: State): Step {
+  const set = state.sets[state.setsDone];
+  const seconds = state.easy ? Math.round(set.seconds * EASY_SHARE) : set.seconds;
+  return {
+    state: { ...state, screen: "moving", question: undefined },
+    effects: [say(`move_${set.move}`), { do: "move", move: set.move, seconds }],
+  };
+}
+
+function finish(state: State, end: End): Step {
+  return { state: { ...state, screen: "ended", question: undefined, end }, effects: [say(`end_${end}`)] };
+}
+
+function whistle(state: State, minutesLeft: number): Step {
+  if (state.screen === "home") return start("cooking", minutesLeft);
+  if (state.screen === "ended" || state.screen === "waiting") return { state };
+  return {
+    state: { ...state, screen: "paused", question: undefined },
+    effects: [say("check_stove"), { do: "timer", name: "stove", seconds: STOVE_SECONDS }],
+  };
+}
+
+function timer(state: State, name: TimerName): Step {
+  if (name === "wait" && state.screen === "waiting") return ask(state, "hurts", "steps_time");
+  if (name === "rest" && state.screen === "resting") return move(state);
+  if (name === "stove" && state.screen === "paused") return ask(state, "ready");
+  if (name === "give_up" && state.screen === "paused") return finish(state, "stopped");
+  if (name === "set" && state.screen === "moving") {
+    const after = { ...state, setsDone: state.setsDone + 1 };
+    return after.setsDone === after.sets.length ? finish(after, "finished") : ask(after, "set_end");
+  }
+  return { state };
+}
+
+function heard(state: State, event: Extract<Event, { type: "heard" }>, minutesLeft: number): Step {
+  // Buttons can answer before the coach has finished asking.
+  const early =
+    (event.question === "ready" && state.screen === "paused") ||
+    (event.question === "steps_when" && state.screen === "waiting" && event.meaning === "now");
+  if (!early && event.question !== state.question) return { state };
+
+  switch (event.meaning) {
+    case "pain":
+    case "dizzy":
+      return finish(state, event.meaning);
+    case "stop":
+      return state.question === "start" ? stayHome(state) : finish(state, "stopped");
+    case "unclear":
+      return unclear(state);
+    case "five_minutes":
+      return start("cooking", minutesLeft);
+    case "eaten":
+      return start("steps", minutesLeft);
+    case "free":
+      return start("free", minutesLeft);
+    case "now":
+      return ask(state, "hurts");
+    case "later":
+      return {
+        state: { ...state, screen: "waiting", question: undefined },
+        effects: [say("waiting"), { do: "timer", name: "wait", seconds: WAIT_SECONDS }],
+      };
+    case "fine":
+      return plan(state, null, event.text);
+    case "sore_knee":
+    case "sore_shoulder":
+      return plan(state, event.meaning, event.text);
+    case "done":
+      return move(state);
+    case "tired":
+      if (state.easy) return finish(state, "tired");
+      return {
+        state: { ...state, screen: "resting", question: undefined, easy: true },
+        effects: [say("rest"), { do: "timer", name: "rest", seconds: REST_SECONDS }],
+      };
+    case "ready":
+      return state.sets.length ? move(state) : ask(state, "hurts");
+  }
+}
+
+function plan(state: State, soreness: Soreness | null, said: string): Step {
+  return {
+    state: { ...state, screen: "planning", question: undefined },
+    effects: [say(soreness ? "go_gentle" : "lets_go"), { do: "plan", kind: state.kind!, soreness, said }],
+  };
+}
+
+function unclear(state: State): Step {
+  const question = state.question;
+  if (!question || question === "start") return stayHome(state);
+  if (!state.askedAgain) {
+    return {
+      state: { ...state, askedAgain: true },
+      effects: [say("ask_again", `ask_${question}`), { do: "listen", question }],
+    };
+  }
+  if (question === "ready") {
+    return { state, effects: [{ do: "timer", name: "give_up", seconds: GIVE_UP_SECONDS }] };
+  }
+  return finish(state, "unclear");
+}
+
+const stayHome = (state: State): Step => ({ state: { ...state, question: undefined }, effects: [] });

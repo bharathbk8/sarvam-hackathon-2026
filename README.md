@@ -1,12 +1,48 @@
-# Sarvam Year-End Hackathon
+# Five minutes for yourself
 
-Our entry for the Sarvam Year-End Hackathon, December 25 to 29, 2026. Built by a team of two.
+Our entry for the Sarvam Year-End Hackathon, December 25 to 29, 2026, in the Hit the Gym track. Built by a team of two.
 
-**Status:** Day 3. The first piece sends a short voice recording to Sarvam's Saaras v4 model and prints the text. It has now run against the live service with a computer-made English clip. Real voices and Indian languages are next.
+A voice coach that helps a mother look after her health in the small gaps of her day at home. It coaches gentle strength moves while the food cooks, and easy indoor steps after she eats. It speaks Tamil, and she can answer by voice or with big buttons.
+
+**Status:** Day 3. The first version runs on our own computer. It has been tested with computer-made Tamil voices, not yet with a real person or in a real kitchen. "Five minutes" is a working name.
+
+## What it does
+
+| Her moment | What she says or taps | What she gets |
+|---|---|---|
+| Food is cooking | "I have five minutes" | About 5 minutes of standing strength moves |
+| She has eaten | "I have eaten" | 10 minutes of steps on the spot, now or in 15 minutes |
+| She is free | "I am free" | The same strength moves, plus one with a chair |
+
+When the cooker whistles, she taps **It whistled**. The session pauses and sends her to the stove. Hearing the whistle by itself is next.
+
+## Safety
+
+- It asks about pain before every session. A sore knee or shoulder removes the moves that strain it.
+- During a session, any pain or dizziness ends it.
+- Moves come only from [our own list](shared/moves.json). The AI picks the order and cannot add a move.
+- An unclear answer is asked once more. Then the session stops, or stays paused if the cooker whistled.
+- The daily limit is 15 minutes in the first week and 25 after that. This is our own choice, not medical advice.
+- It is not a cooker alarm or a medical device. Anyone who takes insulin or diabetes tablets should ask their doctor first.
+
+## How we use Sarvam
+
+| Product | Its job |
+|---|---|
+| Saaras v4 | Turns her spoken answer into text |
+| Prism | Decides what she meant. Going on needs a confident answer, stopping does not |
+| Sarvam 105B | Picks the order of today's strength moves from the ones that are safe for her |
+| Bulbul v4 Flash | Speaks every coach line. The lines are made once and saved |
+
+If Sarvam or the internet is not available, the session goes on with the saved voice, the buttons and our own set of moves.
+
+## Privacy
+
+Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. We do not save it. Her minutes and last moves stay on her phone.
 
 ## Set up
 
-You need Python 3.10 or newer and a [Sarvam API key](https://docs.sarvam.ai).
+You need Python 3.10 or newer, Node 22.12 or newer, and a [Sarvam API key](https://docs.sarvam.ai).
 
 ```bash
 python -m venv .venv
@@ -17,18 +53,34 @@ cp .env.example .env           # Windows: copy .env.example .env
 
 Open `.env` and add your key after `SARVAM_API_KEY=`. Git ignores this file, so the key stays on your computer.
 
-## Use it
-
 ```bash
-python transcribe.py clip.m4a
+cd web
+npm install
+npm run build
+cd ..
+uvicorn server.main:app
 ```
 
-Clips can be up to 30 seconds long. The clip is sent to Sarvam. Git ignores common audio files, so recordings are not committed by accident. The language is found automatically. To set it yourself, add `--language ta-IN`.
+Open http://127.0.0.1:8000 and allow the microphone. On a phone, the microphone works only over HTTPS.
+
+## Credits
+
+Sarvam has no spending limit per key, so the server keeps its own count. It stops calling Sarvam after 25 credits in a day or 100 in total, and the app goes on with buttons. Change the limits with `CREDIT_LIMIT_DAILY` and `CREDIT_LIMIT_TOTAL`. The count is an estimate from Sarvam's prices, kept in `data/spend.json`.
 
 ## Test it
 
 ```bash
 python -m pytest
+cd web && npm test
 ```
 
 The tests use a stand-in for Sarvam, so they need no key and use no credits.
+
+## Other tools
+
+- `python -m tools.make_voice` makes the coach's voice lines again after a change in [lines.json](shared/lines.json). It uses credits only for changed lines.
+- `python transcribe.py clip.m4a` turns any clip of up to 30 seconds into text.
+
+## How this was built
+
+We chose the idea and the design. AI coding tools helped write the code and the tests.

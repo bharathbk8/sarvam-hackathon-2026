@@ -1,0 +1,11 @@
+{
+  "sessions": {
+    "cooking": { "minutes": 5, "moves": ["wall_push_ups", "heel_drops", "small_knee_bends"] },
+    "free": { "minutes": 5, "moves": ["wall_push_ups", "heel_drops", "small_knee_bends", "chair_stands"] },
+    "steps": { "minutes": 10, "moves": ["easy_steps", "side_steps", "slow_steps"] }
+  },
+  "avoid": {
+    "sore_knee": ["small_knee_bends", "chair_stands", "side_steps"],
+    "sore_shoulder": ["wall_push_ups"]
+  }
+}

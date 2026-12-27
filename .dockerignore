@@ -1,0 +1,9 @@
+# Leave everything out, then allow only what the app needs. Keys can never get in.
+*
+!requirements.txt
+!server
+!shared
+!web
+web/node_modules
+web/dist
+**/__pycache__

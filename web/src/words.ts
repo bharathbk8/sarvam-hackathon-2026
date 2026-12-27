@@ -1,0 +1,76 @@
+// The words on the screen: Tamil first, with English below.
+
+import type { Kind, Meaning, Question } from "./engine";
+
+export type Words = [tamil: string, english: string];
+
+export const WORDS = {
+  title: ["அஞ்சு நிமிஷம்", "Five minutes for yourself"],
+  promise: [
+    "சமைக்கும்போதும், சாப்பிட்ட பிறகும், உங்களுக்காகச் சில நிமிடங்கள்.",
+    "Gentle moves while food cooks, easy steps after you eat.",
+  ],
+  start: ["தொடங்கு", "Start"],
+  doctor: [
+    "இன்சுலின் அல்லது சர்க்கரை மாத்திரை எடுத்தால், முதலில் மருத்துவரிடம் கேளுங்கள்.",
+    "If you take insulin or diabetes tablets, ask your doctor first.",
+  ],
+  notAlarm: [
+    "இது குக்கர் அலாரம் அல்ல. மருத்துவக் கருவியும் அல்ல.",
+    "This is not a cooker alarm or a medical device.",
+  ],
+  microphone: [
+    "கேள்வி கேட்ட பிறகு மட்டும் கேட்கும். உங்கள் பதிலைப் புரிந்துகொள்ள Sarvam நிறுவனத்துக்கு அனுப்பும். நாங்கள் சேமிப்பதில்லை.",
+    "It listens only after a question. Your answer goes to Sarvam to be understood. We do not save it.",
+  ],
+  listening: ["கேட்கிறேன், சொல்லுங்கள்", "Listening"],
+  thinking: ["ஒரு நிமிடம்", "One moment"],
+  buttonsOnly: ["இப்போது பட்டன்களை அழுத்துங்கள்", "Voice is not available now. Please use the buttons."],
+  speak: ["பேசிச் சொல்ல", "Speak instead"],
+  tapToStop: ["நிறுத்த, திரையைத் தொடுங்கள்", "Tap anywhere to stop"],
+  whistled: ["விசில் வந்தது", "It whistled"],
+  stop: ["நிறுத்து", "Stop"],
+  startNow: ["இப்போதே தொடங்கு", "Start now"],
+  minutesLeft: ["நிமிடம் கழித்து நடக்கலாம்", "until your steps. Keep this page open."],
+  rest: ["ஓய்வு எடுங்கள்", "Rest"],
+  again: ["முதல் பக்கம்", "Back to the start"],
+} satisfies Record<string, Words>;
+
+export const KINDS: Record<Kind, Words> = {
+  cooking: ["சமையல் நடக்கிறது", "Food is cooking · 5 min"],
+  steps: ["சாப்பிட்டுவிட்டேன்", "I have eaten · 10 min"],
+  free: ["இப்போது ஓய்வு", "I am free · 5 min"],
+};
+
+export const MOVES: Record<string, Words> = {
+  wall_push_ups: ["சுவர் தள்ளுதல்", "Wall push-ups"],
+  heel_drops: ["குதிகால் இறக்குதல்", "Slow heel drops"],
+  small_knee_bends: ["சிறு முழங்கால் மடக்கல்", "Small knee bends"],
+  chair_stands: ["நாற்காலியில் உட்கார்ந்து எழுதல்", "Sit and stand"],
+  easy_steps: ["நின்ற இடத்தில் நடை", "Steps on the spot"],
+  side_steps: ["பக்கவாட்டு அடிகள்", "Side steps"],
+  slow_steps: ["மெதுவான நடை", "Slow steps"],
+};
+
+type Reply = [meaning: Meaning, words: Words, tone?: "main" | "warn"];
+
+export const REPLIES: Record<Exclude<Question, "start">, Reply[]> = {
+  hurts: [
+    ["fine", ["வலி இல்லை", "Nothing hurts"], "main"],
+    ["sore_knee", ["முழங்கால்", "My knee"]],
+    ["sore_shoulder", ["தோள் அல்லது கை", "Shoulder or arm"]],
+    ["pain", ["வேறு இடத்தில் வலி", "Somewhere else"], "warn"],
+    ["dizzy", ["தலை சுற்றுகிறது", "I feel dizzy"], "warn"],
+  ],
+  steps_when: [
+    ["later", ["15 நிமிடம் கழித்து", "In 15 minutes"], "main"],
+    ["now", ["இப்போதே", "Start now"]],
+  ],
+  set_end: [
+    ["done", ["முடிந்தது", "Done"], "main"],
+    ["tired", ["சோர்வாக இருக்கிறது", "Tired"]],
+    ["pain", ["வலிக்கிறது", "It hurts"], "warn"],
+    ["dizzy", ["தலை சுற்றுகிறது", "I feel dizzy"], "warn"],
+  ],
+  ready: [["ready", ["தயார்", "Ready"], "main"]],
+};
