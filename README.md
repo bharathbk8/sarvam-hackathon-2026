@@ -67,6 +67,10 @@ Open http://127.0.0.1:8000 and allow the microphone. On a phone, the microphone 
 
 Sarvam has no spending limit per key, so the server keeps its own count. It stops calling Sarvam after 25 credits in a day or 100 in total, and the app goes on with buttons. Change the limits with `CREDIT_LIMIT_DAILY` and `CREDIT_LIMIT_TOTAL`. The count is an estimate from Sarvam's prices, kept in `data/spend.json`.
 
+## Put it online
+
+[render.yaml](render.yaml) holds the settings for Render's free plan. In Render, choose **New > Blueprint**, pick this repo, and type in the Sarvam key when asked. The app visits its own address every 10 minutes, because the free plan sleeps after 15 quiet minutes. A restart sets the credit count back to zero, so also check the usage page in the Sarvam dashboard.
+
 ## Test it
 
 ```bash

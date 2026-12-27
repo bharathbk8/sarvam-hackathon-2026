@@ -1,0 +1,15 @@
+# Hosting on Render's free plan. The key is typed into Render, never into this file.
+services:
+  - type: web
+    name: five-minutes-coach
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: CREDIT_LIMIT_DAILY
+        value: "25"
+      - key: CREDIT_LIMIT_TOTAL
+        value: "75"

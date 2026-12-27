@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from sarvamai import SarvamAI
 
 from server.app import create_app
+from server.awake import start
 from server.budget import Budget
 from server.limiter import Limiter
 
@@ -24,3 +25,7 @@ app = create_app(
     limiters=[Limiter(limit=20, seconds=60), Limiter(limit=300, seconds=86400)],
     web=ROOT / "web" / "dist",
 )
+
+# Render gives this address to every web service. It is not set on our own computers.
+if address := os.getenv("RENDER_EXTERNAL_URL"):
+    start(address)
