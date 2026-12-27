@@ -4,6 +4,7 @@ import lines from "../../shared/lines.json";
 import { LANGUAGE } from "./api";
 import { linked } from "./signals";
 import { Ending, loudness, toWav } from "./sound";
+import { WhistleListener } from "./whistle";
 
 const LONGEST_ANSWER = 6;
 const REP_SECONDS = 3;
@@ -27,6 +28,12 @@ export class Phone {
   private voice = new Map<string, Promise<AudioBuffer>>();
   private microphone: MediaStream | null = null;
   private onSamples: ((chunk: Float32Array) => void) | null = null;
+
+  constructor(private onWhistle: () => void) {}
+
+  get hears(): boolean {
+    return Boolean(this.microphone?.getAudioTracks().some((track) => track.readyState === "live"));
+  }
 
   /** Must be called from a tap, or the browser keeps the sound off. */
   async open(): Promise<void> {
@@ -69,7 +76,7 @@ export class Phone {
 
   /** Records one answer. Gives null when there is no microphone. */
   async record(signal: AbortSignal): Promise<Blob | null> {
-    if (!this.microphone?.getAudioTracks().some((track) => track.readyState === "live")) return null;
+    if (!this.hears) return null;
     this.tick(660, 0.18);
     await pause(0.25, signal);
     if (signal.aborted) return null;
@@ -111,12 +118,17 @@ export class Phone {
   private async openMicrophone(): Promise<void> {
     if (this.microphone) return;
     try {
+      // The phone's own clean-up can remove a whistle, so we ask for the plain sound.
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
       await this.context.audioWorklet.addModule("/capture.js");
       const capture = new AudioWorkletNode(this.context, "capture", { numberOfOutputs: 0 });
-      capture.port.onmessage = (event) => this.onSamples?.(event.data);
+      const whistle = new WhistleListener(this.context.sampleRate);
+      capture.port.onmessage = ({ data }) => {
+        this.onSamples?.(data);
+        if (whistle.heard(data)) this.onWhistle();
+      };
       this.context.createMediaStreamSource(stream).connect(capture);
       this.microphone = stream;
     } catch (error) {

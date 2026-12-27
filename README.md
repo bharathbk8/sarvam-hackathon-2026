@@ -16,7 +16,13 @@ A voice coach that helps a mother look after her health in the small gaps of her
 | She has eaten | "I have eaten" | 10 minutes of steps on the spot, now or in 15 minutes |
 | She is free | "I am free" | The same strength moves, plus one with a chair |
 
-When the cooker whistles, she taps **It whistled**. The session pauses and sends her to the stove. Hearing the whistle by itself is next.
+The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job.
+
+## How it hears the whistle
+
+The phone does this by itself, with no AI and no internet. It looks for a high sound that starts suddenly and stays on for more than a second. It compares each moment with the sound just before, so a steady fan is cancelled out.
+
+We have tested it only with made-up sounds and speech recordings, not yet with a real cooker. A tap turned on close by, or food dropped into hot oil, may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
 
 ## Safety
 
@@ -40,7 +46,7 @@ If Sarvam or the internet is not available, the session goes on with the saved v
 
 ## Privacy
 
-Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. We do not save it. Her minutes and last moves stay on her phone.
+The phone listens for the whistle by itself, and that sound never leaves it. Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. We do not save it. Her minutes and last moves stay on her phone.
 
 ## Set up
 

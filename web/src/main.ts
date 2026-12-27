@@ -115,7 +115,8 @@ function screen(state: State): Child[] {
         button(KINDS[kind], () => coach.send({ type: "choose", kind }), `kind ${kind}`),
       );
       const speak = coach.doing.what === "nothing" && button(WORDS.speak, () => coach.send({ type: "open" }), "quiet");
-      return [both(caption(), "h2"), h("div", { class: "choices" }, ...kinds), status(), speak];
+      const cooker = phone?.hears && both(WORDS.waitingForWhistle, "p");
+      return [both(caption(), "h2"), h("div", { class: "choices" }, ...kinds), cooker, status(), speak];
     }
     case "asking":
       return [
@@ -186,7 +187,9 @@ setInterval(tick, 250);
 
 async function open(): Promise<void> {
   if (phone) return;
-  const opened = new Phone();
+  const opened = new Phone(() => {
+    if (coach.state.kind !== "steps" || coach.state.screen === "home") coach.send({ type: "whistle" });
+  });
   phone = opened;
   render();
   await opened.open();
