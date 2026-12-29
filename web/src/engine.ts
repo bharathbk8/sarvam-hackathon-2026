@@ -144,7 +144,7 @@ function move(state: State): Step {
 function finish(state: State, end: End): Step {
   // A family's praise would be wrong after pain, dizziness or a session cut short.
   const praise = end === "finished" || end === "tired" ? ["family_well_done"] : [];
-  return { state: { ...state, screen: "ended", question: undefined, end }, effects: [say(`end_${end}`, ...praise)] };
+  return { state: { ...state, screen: "ended", question: undefined, end, cut: false }, effects: [say(`end_${end}`, ...praise)] };
 }
 
 function whistle(state: State, minutesLeft: number): Step {

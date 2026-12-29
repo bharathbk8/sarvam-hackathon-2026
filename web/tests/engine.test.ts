@@ -371,6 +371,13 @@ describe("the page out of sight", () => {
   const HIDDEN: Event = { type: "hidden" };
   const SHOWN: Event = { type: "shown" };
 
+  test("Stop holds, even when the page is still coming back", () => {
+    const { state, effects } = play([...PLANNED, { type: "hidden" }, { type: "stop" }, { type: "shown" }]);
+    expect(state.screen).toBe("ended");
+    expect(state.end).toBe("stopped");
+    expect(effects).toEqual([]);
+  });
+
   test("a set cut short does not count, and she is asked if she is ready on return", () => {
     const away = play([...PLANNED, HIDDEN]);
     expect(away.state.screen).toBe("paused");

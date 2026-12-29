@@ -498,9 +498,10 @@ async function open(): Promise<void> {
   phone = opened;
   render();
   await opened.open();
-  // While the phone was asking, she may have finished a session, or left it.
-  if (phone !== opened || coach.state.screen !== "home") return;
+  // While the phone was asking, she may have left, or already started or finished a session.
+  if (phone !== opened) return;
   void keepScreenOn();
+  if (coach.state.screen !== "home") return;
   coach.send({ type: "open" });
 }
 
