@@ -118,6 +118,8 @@ body[data-screen="moving"] .row button { text-align: center; padding-inline: 0.6
 /* One line each while she can answer, so the buttons below never move under her finger. */
 body[data-screen="asking"] .heard span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+[data-screen="ended"] .heard { width: fit-content; min-height: 0; margin-inline: auto; padding: 0; border: 0; }
+
 .status { min-height: 3.2rem; font-size: min(1.2rem, 7.5vw); font-weight: 700; display: flex; align-items: center; gap: min(0.9rem, 4vw); }
 .status.live::before {
   content: "";

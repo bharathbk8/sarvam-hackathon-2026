@@ -36,6 +36,8 @@ To see the whole kolam, finish a session. It takes about five minutes.
 | She has eaten | "I have eaten" | 10 minutes of steps on the spot, now or in 15 minutes |
 | She is free | "I am free" | The same strength moves, plus one with a chair |
 
+After she speaks, the screen shows the words it heard and what it took them to mean, so a mistake is easy to spot.
+
 Each session draws a kolam, the pattern made with rice flour at the door of a Tamil home. Every set closes a part of the ring, and a finished session shows a whole kolam.
 
 **With a pressure cooker, if she likes.** Turn on **Listen for the cooker whistle** on the screen where she picks a session. It is off at first, and the phone remembers her choice. The whistle can then start the strength session, and the next one pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job. If it whistles while the coach is waiting for an answer, the same question is asked again after she says she is ready, before any move.
