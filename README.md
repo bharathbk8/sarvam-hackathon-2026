@@ -16,15 +16,15 @@ A voice coach that helps a mother look after her health in the small gaps of her
 | She has eaten | "I have eaten" | 10 minutes of steps on the spot, now or in 15 minutes |
 | She is free | "I am free" | The same strength moves, plus one with a chair |
 
-The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job.
+The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job. If it whistles while the coach is waiting for an answer, the same question is asked again after she says she is ready, before any move.
 
 ## A voice from home
 
-A son or daughter can record a short greeting and a "well done" on her phone. Tap **Family voice** on the first screen. Each message can be up to 10 seconds long, and can be played, recorded again or deleted.
+A son or daughter can record a short greeting and a "well done" on her phone. Tap **Family voice** on the first screen. Each message can be up to 10 seconds long, and can be played, recorded again or deleted. A message that was deleted or replaced can be brought back with one button until she leaves that screen. A recording that sounds like the cooker's whistle is not saved, so it cannot set the phone off. If the page is hidden while recording, that recording is thrown away.
 
 The greeting plays when a session starts, before the first question. The well done plays after the coach's closing line, when she finishes a session or ends it because she is tired. It never plays after pain, dizziness or any other stop. With no recording, the coach goes on as usual.
 
-We have tested this with stand-ins for the microphone, not yet with a family member's voice on a real phone.
+We have tested this with stand-ins for the microphone, not yet with a family member's voice on a real phone. The same is true of what happens when the page is hidden, when an iPhone is on silent, and when a screen reader is in use.
 
 ## How it hears the whistle
 
@@ -36,8 +36,11 @@ We have tested it only with made-up sounds and speech recordings, not yet with a
 
 - It asks about pain before every session. A sore knee or shoulder removes the moves that strain it.
 - During a session, any pain or dizziness ends it.
+- A whistle never skips a question. If it cuts one off, that question is asked again before any move.
+- If the page is hidden during a set, the set does not count. The coach asks if she is ready when she comes back.
+- For half a second after the screen changes, taps do nothing, so a double tap cannot press the next button. A Stop, pain or dizzy button that was already there is never held back.
 - Moves come only from [our own list](shared/moves.json). The AI picks the order and cannot add a move.
-- An unclear answer is asked once more. Then the session stops, or stays paused if the cooker whistled.
+- An unclear answer is asked once more. Then the session stops, or stays paused if the cooker whistled. The question after the 15 minute wait stays on screen for five more minutes first.
 - The daily limit is 15 minutes in the first week and 25 after that. This is our own choice, not medical advice.
 - It is not a cooker alarm or a medical device. Anyone who takes insulin or diabetes tablets should ask their doctor first.
 
@@ -54,9 +57,11 @@ If Sarvam or the internet is not available, the session goes on with the saved v
 
 ## Privacy
 
-The phone listens for the whistle by itself, and that sound never leaves it. Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. We do not save it. Her minutes and last moves stay on her phone.
+During a session the microphone stays on, so that the phone can hear the cooker's whistle. The phone checks that sound itself, and it never leaves the phone. After a session, **Back to the start** turns the microphone off.
 
-Family messages are kept only in that browser, on that phone. They are never sent to our server, to Sarvam or anywhere else. The microphone is on only while a message is being recorded. Anyone using the same browser can play or delete them. Clearing the browser's data removes them, and some browsers clear it by themselves after a while, so do not keep the only copy of anything there.
+Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. In strength sessions, what she said about pain and the names of her last moves also go to Sarvam, to choose the order of the moves. We do not save any of this. Her minutes and last moves are stored on her phone.
+
+Family messages are kept only in that browser, on that phone. They are never sent to our server, to Sarvam or anywhere else. On the Family voice screen, the microphone is on only while a message is being recorded. A deleted or replaced message is held in memory until she leaves that screen, so that it can be brought back. Anyone using the same browser can play or delete them. Clearing the browser's data removes them, and some browsers clear it by themselves after a while, so do not keep the only copy of anything there.
 
 ## Set up
 

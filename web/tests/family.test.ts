@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { MESSAGE_SECONDS, Phone } from "../src/audio";
+import { readFileSync } from "node:fs";
+import { MESSAGE_SECONDS, Phone, playMessage } from "../src/audio";
 import { Coach, type Tools } from "../src/coach";
-import { Family, type Shelf } from "../src/family";
+import { browserShelf, Family, type Shelf } from "../src/family";
 import { hasVoice } from "../src/sound";
 import { WhistleListener } from "../src/whistle";
+import { chunks, fan, mix, talk, whistle } from "./noises";
 
 function fakeShelf(overrides: Partial<Shelf> = {}) {
   const kept = new Map<string, unknown>();
@@ -85,6 +87,7 @@ test("silence and a single click are not a voice, speech is", () => {
 
 /** Stands in for the browser's microphone and speaker. */
 function fakeBrowser(getUserMedia?: () => Promise<unknown>) {
+  const audio = { state: "running", resume: vi.fn(async () => {}), oscillators: 0 };
   const track = { readyState: "live", stop: vi.fn(() => void (track.readyState = "ended")) };
   const stream = { getAudioTracks: () => [track], getTracks: () => [track] };
   const nodes: { port: { onmessage: ((event: { data: Float32Array }) => void) | null } }[] = [];
@@ -93,14 +96,16 @@ function fakeBrowser(getUserMedia?: () => Promise<unknown>) {
   vi.stubGlobal(
     "AudioContext",
     class {
-      state = "running";
+      get state() {
+        return audio.state;
+      }
       sampleRate = 48000;
       currentTime = 0;
       destination = {};
       audioWorklet = { addModule: async () => {} };
-      resume = async () => {};
+      resume = () => audio.resume();
       close = async () => {};
-      createOscillator = () => ({ ...node(), frequency: { value: 0 } });
+      createOscillator = () => (audio.oscillators++, { ...node(), frequency: { value: 0 } });
       createGain = () => ({ ...node(), gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } });
       createMediaStreamSource = node;
       createBufferSource = () => {
@@ -127,7 +132,8 @@ function fakeBrowser(getUserMedia?: () => Promise<unknown>) {
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: asked } });
   /** Sends one second of sound from the microphone. */
   const sound = (level: number) => nodes[0].port.onmessage?.({ data: new Float32Array(48000).fill(level) });
-  return { track, stream, sources, sound, asked };
+  const send = (chunk: Float32Array) => nodes[0].port.onmessage?.({ data: chunk });
+  return { track, stream, sources, sound, send, asked, audio };
 }
 
 function recording(phone = new Phone()) {
@@ -219,9 +225,11 @@ describe("recording a message", () => {
     const { done, result } = recording();
     await vi.advanceTimersByTimeAsync(300);
     browser.sound(0.2);
+    // Nothing listens while she records. The finished clip is checked afterwards.
+    expect(heard).not.toHaveBeenCalled();
     done.abort();
     await result;
-    expect(heard).not.toHaveBeenCalled();
+    heard.mockClear();
     expect(browser.asked).toHaveBeenLastCalledWith({ audio: expect.objectContaining({ autoGainControl: true }) });
 
     const session = fakeBrowser();
@@ -278,4 +286,292 @@ describe("playing a message in a session", () => {
 
     expect(browser.sources[0].stop).toHaveBeenCalled();
   });
+});
+
+/** A session phone with the sound files stubbed. */
+async function sessionPhone(fetched: () => Promise<Response> = async () => new Response("line")) {
+  const browser = fakeBrowser();
+  vi.stubGlobal("fetch", vi.fn(fetched));
+  const phone = new Phone(() => {}, fakeShelf().family);
+  return { browser, phone };
+}
+const stop = () => new AbortController().signal;
+
+describe("a sound file that stalls or fails", () => {
+  beforeEach(() => void vi.useFakeTimers());
+
+  test("delays a line by about three seconds and no more, and is tried again later", async () => {
+    let stalled = true;
+    const { browser, phone } = await sessionPhone(() => (stalled ? never() : Promise.resolve(new Response("line"))));
+    const done = vi.fn();
+    void phone.say("ask_hurts", stop()).then(done);
+    await vi.advanceTimersByTimeAsync(2900);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toHaveBeenCalledWith(false);
+    expect(browser.sources).toHaveLength(0);
+
+    stalled = false;
+    void phone.say("ask_hurts", stop());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(browser.sources).toHaveLength(1);
+  });
+
+  test("a failed load is not kept", async () => {
+    let offline = true;
+    const { browser, phone } = await sessionPhone(async () =>
+      offline ? Promise.reject(new TypeError("offline")) : new Response("line"),
+    );
+    await expect(phone.say("ask_hurts", stop())).rejects.toThrow("offline");
+
+    offline = false;
+    void phone.say("ask_hurts", stop());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(browser.sources).toHaveLength(1);
+  });
+
+  test("Stop does not wait for a stalled file", async () => {
+    const { phone } = await sessionPhone(never);
+    const stopped = new AbortController();
+    const done = vi.fn();
+    void phone.say("ask_hurts", stopped.signal).then(done);
+    await vi.advanceTimersByTimeAsync(100);
+    stopped.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("after the page has been away", () => {
+  beforeEach(() => void vi.useFakeTimers());
+
+  test("ticks, counts and lines are skipped, not queued, while the sound is stopped", async () => {
+    const { browser, phone } = await sessionPhone();
+    await phone.open();
+    browser.audio.state = "suspended";
+
+    void phone.move("heel_drops", 9, stop());
+    void phone.move("easy_steps", 9, stop());
+    await vi.advanceTimersByTimeAsync(9500);
+    void phone.say("ask_ready", stop());
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(browser.sources).toHaveLength(0);
+    expect(browser.audio.oscillators).toBe(0);
+    expect(browser.audio.resume).toHaveBeenCalled();
+  });
+
+  test("the sound is resumed and a lost microphone opened again", async () => {
+    const { browser, phone } = await sessionPhone();
+    await phone.open();
+    browser.track.readyState = "ended";
+    browser.audio.state = "suspended";
+    browser.audio.resume.mockImplementation(async () => {
+      browser.audio.state = "running";
+    });
+    browser.asked.mockImplementation(async () => {
+      browser.track.readyState = "live";
+      return browser.stream;
+    });
+
+    await phone.wake();
+    expect(browser.audio.state).toBe("running");
+    expect(browser.asked).toHaveBeenCalledTimes(2);
+    expect(phone.hears).toBe(true);
+
+    await phone.wake();
+    expect(browser.asked).toHaveBeenCalledTimes(2);
+  });
+
+  test("a sound that will not resume is not waited for", async () => {
+    const { browser, phone } = await sessionPhone();
+    browser.audio.state = "interrupted";
+    browser.audio.resume.mockImplementation(never);
+    const done = vi.fn();
+    void phone.wake().then(done);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(done).toHaveBeenCalled();
+  });
+
+  test("a refused microphone is not asked for again, and a closed phone stays closed", async () => {
+    const browser = fakeBrowser(async () => Promise.reject(new Error("NotAllowedError")));
+    vi.stubGlobal("fetch", async () => new Response("line"));
+    const phone = new Phone(() => {}, fakeShelf().family);
+    await phone.open();
+    await phone.wake();
+    expect(browser.asked).toHaveBeenCalledTimes(1);
+
+    phone.close();
+    await phone.wake();
+    expect(browser.asked).toHaveBeenCalledTimes(1);
+  });
+});
+
+test("closing the session phone turns the microphone off and stops it listening", async () => {
+  const heard = vi.spyOn(WhistleListener.prototype, "heard");
+  const { browser, phone } = await sessionPhone();
+  await phone.open();
+  phone.close();
+
+  expect(browser.track.readyState).toBe("ended");
+  browser.sound(0.2);
+  expect(heard).not.toHaveBeenCalled();
+});
+
+describe("a family message that sounds like the cooker", () => {
+  beforeEach(() => void vi.useFakeTimers());
+
+  async function recorded(noise: (t: number) => number) {
+    const browser = fakeBrowser();
+    const { done, result } = recording();
+    await vi.advanceTimersByTimeAsync(300);
+    for (const [chunk] of chunks(noise, 6, 48000, 4800)) browser.send(chunk);
+    done.abort();
+    return result;
+  }
+
+  test("is not saved", async () => {
+    expect(await recorded(mix([0.2, whistle(1, 5)], [0.01, fan()]))).toBe("whistle");
+  });
+
+  test("talking is kept", async () => {
+    expect(await recorded(mix([0.4, talk()]))).toBeInstanceOf(Blob);
+  });
+});
+
+describe("an iPhone on silent", () => {
+  beforeEach(() => void vi.useFakeTimers());
+
+  function withAudioSession() {
+    const types: string[] = [];
+    const browser = fakeBrowser();
+    const session = { type: "auto" };
+    vi.stubGlobal("navigator", { ...navigator, audioSession: session });
+    browser.asked.mockImplementation(async () => (types.push(session.type), browser.stream));
+    return { browser, session, types };
+  }
+
+  test("a message played with no microphone uses playback, and auto is set before the microphone is asked for", async () => {
+    const { session, types } = withAudioSession();
+    void playMessage("family_hello", stop(), fakeShelf({ get: async () => clip("hello") }).family);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(session.type).toBe("playback");
+
+    const { done, result } = recording();
+    await vi.advanceTimersByTimeAsync(300);
+    done.abort();
+    await result;
+    expect(types).toEqual(["auto"]);
+  });
+});
+
+describe("the Family voice screen's storage", () => {
+  test("no message and a message that cannot be read are told apart", async () => {
+    expect(await fakeShelf().family.find("family_hello")).toBe("none");
+    expect(await fakeShelf({ get: async () => "text" }).family.find("family_hello")).toBe("unreadable");
+    expect(await fakeShelf({ get: blocked }).family.find("family_hello")).toBe("unreadable");
+    expect(await new Family().find("family_hello")).toBe("none");
+  });
+
+  test.each([
+    ["no longer there", async () => undefined],
+    ["unreadable", blocked],
+  ])("playing a message that is %s reports it", async (_, get) => {
+    fakeBrowser();
+    await expect(playMessage("family_hello", stop(), fakeShelf({ get }).family)).rejects.toThrow("could not be read");
+  });
+
+  test("playback is left to finish before the speaker is closed", async () => {
+    vi.useFakeTimers();
+    const browser = fakeBrowser();
+    const done = vi.fn();
+    void playMessage("family_hello", stop(), fakeShelf({ get: async () => clip("hello") }).family).then(done);
+    // The stand-in sound is two seconds long.
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(browser.sources).toHaveLength(1);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(done).toHaveBeenCalled();
+  });
+
+  test("tapping to stop ends playback at once", async () => {
+    vi.useFakeTimers();
+    const browser = fakeBrowser();
+    const stopped = new AbortController();
+    const done = vi.fn();
+    void playMessage("family_hello", stopped.signal, fakeShelf({ get: async () => clip("hello") }).family).then(done);
+    await vi.advanceTimersByTimeAsync(100);
+    stopped.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(browser.sources[0].stop).toHaveBeenCalled();
+    expect(done).toHaveBeenCalled();
+  });
+
+  /** An IndexedDB where opening or writing can be slow. */
+  function slowDatabase(opens: boolean) {
+    const transaction = { oncomplete: null as null | (() => void), onabort: null as null | (() => void), abort: vi.fn(), error: null, objectStore: () => ({ put: () => ({}), delete: () => ({}) }) };
+    transaction.abort.mockImplementation(() => transaction.onabort?.());
+    const database = { transaction: vi.fn(() => transaction), close: vi.fn() };
+    const request = { result: database, onsuccess: null as null | (() => void) };
+    vi.stubGlobal("indexedDB", {
+      open: () => {
+        if (opens) queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+    });
+    return { transaction, database, request };
+  }
+
+  test.each(["save", "delete"] as const)("a %s that takes too long is cancelled", async (write) => {
+    vi.useFakeTimers();
+    const { transaction } = slowDatabase(true);
+    const family = new Family(browserShelf);
+    const result = expect(
+      write === "save" ? family.save("family_hello", clip("x")) : family.delete("family_hello"),
+    ).rejects.toThrow("too slow");
+    await vi.advanceTimersByTimeAsync(5100);
+    await result;
+    expect(transaction.abort).toHaveBeenCalled();
+  });
+
+  test("a database that opens too late is not written to", async () => {
+    vi.useFakeTimers();
+    const { database, request } = slowDatabase(false);
+    const result = expect(new Family(browserShelf).save("family_hello", clip("x"))).rejects.toThrow("too slow");
+    await vi.advanceTimersByTimeAsync(5100);
+    await result;
+    request.onsuccess?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(database.transaction).not.toHaveBeenCalled();
+    expect(database.close).toHaveBeenCalled();
+  });
+
+  test("a write already under way that still succeeds is not called a failure", async () => {
+    vi.useFakeTimers();
+    const { transaction } = slowDatabase(true);
+    transaction.abort.mockImplementation(() => {
+      throw new Error("InvalidStateError");
+    });
+    const saved = new Family(browserShelf).save("family_hello", clip("x"));
+    await vi.advanceTimersByTimeAsync(5100);
+    transaction.oncomplete?.();
+    await expect(saved).resolves.toBeUndefined();
+  });
+});
+
+test("the error note's English line has enough contrast to read", () => {
+  const css = readFileSync("src/style.css", "utf8");
+  const color = (name: string) => css.match(new RegExp(`--${name}: #([0-9a-f]{6})`))![1];
+  const light = (hex: string) => {
+    const [r, g, b] = [0, 2, 4].map((at) => {
+      const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  // At full strength, not the faded look other English lines have.
+  expect(css).toMatch(/\.note \.both > small \{ opacity: 1; \}/);
+  expect((light(color("rice")) + 0.05) / (light(color("kumkum")) + 0.05)).toBeGreaterThanOrEqual(4.5);
 });

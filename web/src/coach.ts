@@ -9,7 +9,7 @@ export interface Heard {
 }
 
 export interface Tools {
-  say(line: string, signal: AbortSignal): Promise<void>;
+  say(line: string, signal: AbortSignal): Promise<unknown>;
   move(move: string, seconds: number, signal: AbortSignal): Promise<void>;
   wait(seconds: number, signal: AbortSignal): Promise<void>;
   /** Gives null when listening is not possible, so only the buttons are left. */
@@ -40,7 +40,10 @@ export class Coach {
 
   send(event: Event): void {
     const { state, effects } = next(this.state, event, this.tools.minutesLeft());
-    if (!effects) return;
+    if (!effects) {
+      this.state = state;
+      return;
+    }
     const justEnded = state.screen === "ended" && this.state.screen !== "ended";
     this.current.abort();
     this.current = new AbortController();
@@ -49,6 +52,15 @@ export class Coach {
     if (justEnded) this.tools.finished(state);
     this.show({ what: "nothing" });
     void this.run(effects, this.current.signal);
+  }
+
+  /** Drops the session and returns to how the page opened. */
+  leave(): void {
+    this.current.abort();
+    this.state = begin();
+    this.voiceWorks = true;
+    this.lastHeard = "";
+    this.show({ what: "nothing" });
   }
 
   private async run(effects: Effect[], signal: AbortSignal): Promise<void> {

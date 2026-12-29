@@ -32,6 +32,14 @@ export interface State {
   setsDone: number;
   easy: boolean;
   end?: End;
+  /** A question the whistle cut off. It is asked again before anything else. */
+  pending?: Question;
+  /** She was called back after the long wait, so an unclear answer does not end things at once. */
+  patient?: boolean;
+  /** The page is out of sight. */
+  away?: boolean;
+  /** A set was cut short by that, so she is asked if she is ready when she returns. */
+  cut?: boolean;
 }
 
 export type Event =
@@ -41,7 +49,9 @@ export type Event =
   | { type: "planned"; sets: MoveSet[] }
   | { type: "timer"; name: TimerName }
   | { type: "whistle" }
-  | { type: "stop" };
+  | { type: "stop" }
+  | { type: "hidden" }
+  | { type: "shown" };
 
 export type Effect =
   | { do: "say"; lines: string[] }
@@ -67,6 +77,26 @@ const say = (...lines: string[]): Effect => ({ do: "say", lines });
 export const begin = (): State => ({ screen: "home", askedAgain: false, sets: [], setsDone: 0, easy: false });
 
 export function next(state: State, event: Event, minutesLeft: number): Step {
+  if (event.type === "hidden") {
+    if (state.screen === "moving") return cutShort(state);
+    return { state: state.away ? state : { ...state, away: true } };
+  }
+  if (event.type === "shown") {
+    if (!state.away) return { state };
+    const back = { ...state, away: false, cut: false };
+    return state.cut ? ask(back, "ready") : { state: back };
+  }
+  const step = decide(state, event, minutesLeft);
+  if (!state.away || step.state === state) return step;
+  // No set starts, so none is counted, while nobody can see it.
+  return step.state.screen === "moving" ? cutShort(step.state) : { ...step, state: { ...step.state, away: true } };
+}
+
+function cutShort(state: State): Step {
+  return { state: { ...state, screen: "paused", question: undefined, away: true, cut: true }, effects: [] };
+}
+
+function decide(state: State, event: Exclude<Event, { type: "hidden" | "shown" }>, minutesLeft: number): Step {
   const idle = state.screen === "home" || state.screen === "ended";
   switch (event.type) {
     case "open":
@@ -106,7 +136,7 @@ function move(state: State): Step {
   const set = state.sets[state.setsDone];
   const seconds = state.easy ? Math.round(set.seconds * EASY_SHARE) : set.seconds;
   return {
-    state: { ...state, screen: "moving", question: undefined },
+    state: { ...state, screen: "moving", question: undefined, cut: false },
     effects: [say(`move_${set.move}`), { do: "move", move: set.move, seconds }],
   };
 }
@@ -120,17 +150,20 @@ function finish(state: State, end: End): Step {
 function whistle(state: State, minutesLeft: number): Step {
   if (state.screen === "home") return start("cooking", minutesLeft);
   if (state.screen === "ended" || state.screen === "waiting") return { state };
+  // An unanswered question may be about pain, so it must not be lost.
+  const pending = state.screen === "asking" ? state.question : state.pending;
   return {
-    state: { ...state, screen: "paused", question: undefined },
+    state: { ...state, screen: "paused", question: undefined, pending, cut: false },
     effects: [say("check_stove"), { do: "timer", name: "stove", seconds: STOVE_SECONDS }],
   };
 }
 
 function timer(state: State, name: TimerName): Step {
-  if (name === "wait" && state.screen === "waiting") return ask(state, "hurts", "steps_time");
+  if (name === "wait" && state.screen === "waiting") return ask({ ...state, patient: true }, "hurts", "steps_time");
   if (name === "rest" && state.screen === "resting") return move(state);
   if (name === "stove" && state.screen === "paused") return ask(state, "ready");
   if (name === "give_up" && state.screen === "paused") return finish(state, "stopped");
+  if (name === "give_up" && state.screen === "asking" && state.patient) return finish(state, "unclear");
   if (name === "set" && state.screen === "moving") {
     const after = { ...state, setsDone: state.setsDone + 1 };
     return after.setsDone === after.sets.length ? finish(after, "finished") : ask(after, "set_end");
@@ -180,13 +213,14 @@ function heard(state: State, event: Extract<Event, { type: "heard" }>, minutesLe
         effects: [say("rest"), { do: "timer", name: "rest", seconds: REST_SECONDS }],
       };
     case "ready":
+      if (state.pending) return ask({ ...state, pending: undefined }, state.pending);
       return state.sets.length ? move(state) : ask(state, "hurts");
   }
 }
 
 function plan(state: State, soreness: Soreness | null, said: string): Step {
   return {
-    state: { ...state, screen: "planning", question: undefined },
+    state: { ...state, screen: "planning", question: undefined, patient: false },
     effects: [say(soreness ? "go_gentle" : "lets_go"), { do: "plan", kind: state.kind!, soreness, said }],
   };
 }
@@ -200,7 +234,8 @@ function unclear(state: State): Step {
       effects: [say("ask_again", `ask_${question}`), { do: "listen", question }],
     };
   }
-  if (question === "ready") {
+  // She may be away from the phone, so the question and its buttons stay for a while.
+  if (question === "ready" || state.patient) {
     return { state, effects: [{ do: "timer", name: "give_up", seconds: GIVE_UP_SECONDS }] };
   }
   return finish(state, "unclear");

@@ -20,8 +20,8 @@ export const WORDS = {
     "This is not a cooker alarm or a medical device.",
   ],
   microphone: [
-    "குக்கர் விசிலை உங்கள் போனே கவனிக்கும். கேள்விக்கு நீங்கள் சொல்லும் பதில் மட்டும், புரிந்துகொள்வதற்காக Sarvam நிறுவனத்துக்குப் போகும். நாங்கள் எதையும் சேமிப்பதில்லை.",
-    "Your phone listens for the cooker by itself. Only your answer to a question goes to Sarvam, to be understood. We save nothing.",
+    "கேள்விக்கு நீங்கள் சொல்லும் பதில், புரிந்துகொள்வதற்காக Sarvam நிறுவனத்துக்குப் போகும். வலிமைப் பயிற்சியில், கடைசியாகச் செய்த அசைவுகளின் பெயர்களும் போகும். நாங்கள் இவற்றைச் சேமிப்பதில்லை. பயிற்சியின்போது, குக்கர் விசிலைக் கேட்க மைக் இயங்கிக்கொண்டே இருக்கும். அந்தச் சத்தம் உங்கள் போனிலேயே இருக்கும். முதல் பக்கத்துக்குத் திரும்பினால் மைக் அணைந்துவிடும். குடும்பத்தின் குரல் பதிவுகள் எங்கும் அனுப்பப்படாது.",
+    "Your answer to a question goes to Sarvam, to be understood. In strength sessions, the names of your last moves go too. We do not save them. During a session the microphone stays on to hear the cooker's whistle, and that sound stays on your phone. The microphone turns off when you go back to the start. Family recordings are never sent.",
   ],
   listening: ["கேட்கிறேன், சொல்லுங்கள்", "Listening"],
   thinking: ["ஒரு நிமிடம்", "One moment"],
@@ -40,8 +40,8 @@ export const WORDS = {
 export const FAMILY = {
   title: ["குடும்பத்தின் குரல்", "Family voice"],
   private: [
-    "பதிவுகள் இந்த போனில் மட்டுமே இருக்கும். எங்கும் அனுப்பப்படாது.",
-    "Recordings stay only in this browser, on this phone. They are never sent anywhere.",
+    "பதிவுகள் இந்த போனில் மட்டுமே இருக்கும். எங்கும் அனுப்பப்படாது. இந்தப் பக்கத்தில், பதிவு செய்யும்போது மட்டுமே மைக் இயங்கும்.",
+    "Recordings stay only in this browser, on this phone. They are never sent anywhere. On this screen, the microphone is on only while you record.",
   ],
   record: ["பதிவு செய்", "Record"],
   play: ["கேட்க", "Play"],
@@ -56,6 +56,14 @@ export const FAMILY = {
   notSaved: ["சேமிக்க முடியவில்லை.", "This browser could not save the recording."],
   notDeleted: ["நீக்க முடியவில்லை.", "Could not delete it."],
   notPlayed: ["இயக்க முடியவில்லை. மறுபடி பதிவு செய்யுங்கள்.", "It would not play. Please record it again."],
+  whistle: [
+    "விசில் போன்ற சத்தம் கேட்டது. அதனால் சேமிக்கவில்லை. அமைதியான இடத்தில் மறுபடி பதிவு செய்யுங்கள்.",
+    "It sounded like a whistle, so nothing was saved. Please record it again somewhere quieter.",
+  ],
+  undo: ["முந்தையதைக் கொண்டுவா", "Bring back the previous one"],
+  saved: ["சேமிக்கப்பட்டது", "Saved"],
+  deleted: ["நீக்கப்பட்டது", "Deleted"],
+  restored: ["முந்தைய பதிவு திரும்ப வந்தது", "The previous recording is back"],
 } satisfies Record<string, Words>;
 
 export const MESSAGES: Record<FamilyLine, Words> = {
