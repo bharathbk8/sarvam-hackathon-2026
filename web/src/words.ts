@@ -45,6 +45,29 @@ export const todayMinutes = (minutes: number): Words => [
   `You have moved for ${minutes}\u00a0${minutes === 1 ? "minute" : "minutes"} today.`,
 ];
 
+/** The line on the picture she sends. */
+export const forFamily = (minutes: number): Words => [
+  `இன்று எனக்காக ${minutes}\u00a0${minutes === 1 ? "நிமிடம்" : "நிமிடங்கள்"}`,
+  `${minutes}\u00a0${minutes === 1 ? "minute" : "minutes"} for myself today`,
+];
+
+export const SHARE = {
+  send: ["குடும்பத்துக்கு அனுப்பு", "Send to family"],
+  saved: ["படம் சேமிக்கப்பட்டது", "The picture is saved on this device"],
+  failed: ["படத்தை உருவாக்க முடியவில்லை", "The picture could not be made"],
+} satisfies Record<string, Words>;
+
+/** Sunday first. */
+export const WEEKDAYS: Words[] = [
+  ["ஞா", "Sun"],
+  ["தி", "Mon"],
+  ["செ", "Tue"],
+  ["பு", "Wed"],
+  ["வி", "Thu"],
+  ["வெ", "Fri"],
+  ["ச", "Sat"],
+];
+
 export const FAMILY = {
   title: ["குடும்பத்தின் குரல்", "Family voice"],
   private: [

@@ -11,10 +11,11 @@ import { Diary } from "./diary";
 import { FAMILY_LINES, WAIT_SECONDS, type FamilyLine, type Kind, type State } from "./engine";
 import { Family, type Found } from "./family";
 import { showMove } from "./figures";
-import { floor, ring } from "./kolam";
+import { day, floor, ring } from "./kolam";
+import { kolamPicture, share } from "./share";
 import { linked } from "./signals";
 import { TapGuard } from "./taps";
-import { FAMILY, KINDS, LEFT_OUT, MESSAGES, MOVES, REPLIES, todayMinutes, WORDS, type Words } from "./words";
+import { FAMILY, forFamily, KINDS, LEFT_OUT, MESSAGES, MOVES, REPLIES, SHARE, todayMinutes, WEEKDAYS, WORDS, type Words } from "./words";
 
 const WAKE_PATIENCE = 2; // seconds
 const GET_READY = 1; // seconds, for "speak now" to be read out before recording
@@ -154,6 +155,14 @@ function picture(look: string, svg: string): HTMLElement {
   return holder;
 }
 
+// When this screen came up, so that drawing it again does not start its kolam from the beginning.
+let placeSince = 0;
+function bigFloor(): HTMLElement {
+  const element = picture("floor", floor());
+  element.style.setProperty("--since", `${((performance.now() - placeSince) / 1000).toFixed(2)}s`);
+  return element;
+}
+
 const ICONS: Record<Kind | "family", string> = {
   cooking: '<path d="M9 21H39V32A7 7 0 0 1 32 39H16A7 7 0 0 1 9 32ZM5 21H43M18 14Q15 11 18 7M25 14Q22 11 25 7M32 14Q29 11 32 7"/>',
   steps: '<path d="M27 15L22 26L29 32L27 42M22 26L18 34L11 38M27 15L18 20L15 27M27 15L32 22L38 23"/><circle cx="29" cy="7.5" r="3.5"/>',
@@ -161,6 +170,40 @@ const ICONS: Record<Kind | "family", string> = {
   family: '<path d="M24 41L9.5 26.5A9 9 0 0 1 24 15.5A9 9 0 0 1 38.5 26.5Z"/>',
 };
 const icon = (name: Kind | "family") => picture(`icon ${name}`, `<svg viewBox="0 0 48 48">${ICONS[name]}</svg>`);
+
+/** This week, one small kolam for each day she moved. A day she missed keeps its dots, and nothing is said about it. */
+function week(): HTMLElement {
+  const days = diary.week();
+  const moved = days.filter((one) => one.moved).length;
+  return h(
+    "div",
+    { class: "week", role: "img", "aria-label": `${moved} / ${days.length}` },
+    ...days.map(({ weekday, moved }) => {
+      const [tamil, english] = WEEKDAYS[weekday];
+      return h("span", {}, picture("day", day(moved)), h("span", { lang: "ta" }, tamil), h("small", { lang: "en" }, english));
+    }),
+  );
+}
+
+let shareNote: Words | null = null;
+let sharing = false;
+async function sendToFamily(minutes: number): Promise<void> {
+  if (sharing) return;
+  sharing = true;
+  shareNote = null;
+  try {
+    const [line] = forFamily(minutes);
+    const outcome = await share(await kolamPicture(line, WORDS.title[0]), `${line}\n${WORDS.title[0]}: ${location.origin}`);
+    if (outcome === "saved") shareNote = SHARE.saved;
+  } catch (error) {
+    console.error("Could not make the picture", error);
+    shareNote = SHARE.failed;
+  }
+  sharing = false;
+  if (coach.state.screen !== "ended") shareNote = null;
+  if (shareNote) announce(shareNote);
+  render();
+}
 
 interface Recording {
   line: FamilyLine;
@@ -372,7 +415,7 @@ function familyScreen(view: NonNullable<typeof voices>): Child[] {
 
 function welcome(): HTMLElement[] {
   return [
-    h("header", {}, picture("floor", floor()), both(WORDS.title, "h1"), both(WORDS.promise, "p")),
+    h("header", {}, bigFloor(), both(WORDS.title, "h1"), both(WORDS.promise, "p")),
     h("button", { class: "main huge", type: "button", onclick: open }, both(WORDS.start)),
     h("button", { class: "quiet with-icon", type: "button", "data-key": FAMILY.title[1], onclick: openFamily }, icon("family"), both(FAMILY.title)),
     h("footer", {}, both(WORDS.doctor, "p"), both(WORDS.microphone, "p"), both(WORDS.notAlarm, "p")),
@@ -466,8 +509,17 @@ function screen(state: State): Child[] {
       const minutes = diary.minutesToShow(state.end);
       const today = minutes > 0 && h("p", { class: "today" }, both(todayMinutes(minutes)));
       // The whole kolam is only for a session done to the end.
-      const drawing = state.end === "finished" ? picture("floor", floor()) : state.sets.length > 0 && kolam(state);
-      return [drawing, spoken, today, button(WORDS.again, leaveSession, "main")];
+      const drawing = state.end === "finished" ? bigFloor() : state.sets.length > 0 && kolam(state);
+      const send = state.end === "finished" && minutes > 0;
+      return [
+        drawing,
+        spoken,
+        today,
+        minutes > 0 && week(),
+        send && button(SHARE.send, () => void sendToFamily(minutes), "main"),
+        shareNote && h("p", { class: "share-note" }, both(shareNote)),
+        button(WORDS.again, leaveSession, send ? "quiet" : "main"),
+      ];
     }
   }
 }
@@ -505,9 +557,17 @@ function render(): void {
   const live = voices ? Boolean(voices.recording?.since) : doing.what === "listening" && !thinking;
   document.body.classList.toggle("live", live);
   announceStatus();
-  const now = JSON.stringify([!phone, phone?.hears, diary.cookerOn, state, doing, thinking, coach.voiceWorks, voices]);
+  const now = JSON.stringify([!phone, phone?.hears, diary.cookerOn, state, doing, thinking, coach.voiceWorks, voices, shareNote]);
   if (now === shown) return;
   shown = now;
+
+  // What the buttons do changes with the screen, the question and what is saved.
+  const where = phone
+    ? `${state.screen} ${state.screen === "asking" ? state.question : ""}`
+    : voices
+      ? `family ${voices.recording?.line ?? ""}`
+      : "welcome";
+  if (where !== place) placeSince = performance.now();
 
   stopFigure();
   stopFigure = () => {};
@@ -516,12 +576,6 @@ function render(): void {
   const figure = app.querySelector(".figure");
   if (figure) stopFigure = showMove(figure, state.sets[state.setsDone].move);
 
-  // What the buttons do changes with the screen, the question and what is saved.
-  const where = phone
-    ? `${state.screen} ${state.screen === "asking" ? state.question : ""}`
-    : voices
-      ? `family ${voices.recording?.line ?? ""}`
-      : "welcome";
   const urgent = [...app.querySelectorAll<HTMLElement>("[data-urgent]")].map((element) => element.dataset.urgent!);
   // A tap anywhere stops a set, so that screen offers Stop too.
   if (phone && state.screen === "moving") urgent.push("stop");
@@ -573,6 +627,7 @@ function leaveSession(): void {
   phone?.close();
   phone = null;
   lastLine = "ask_start";
+  shareNote = null;
   hush();
   void awake?.release().catch((error) => console.warn("Could not let the screen sleep", error));
   awake = null;

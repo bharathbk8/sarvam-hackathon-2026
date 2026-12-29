@@ -42,6 +42,10 @@ Each session draws a kolam, the pattern made with rice flour at the door of a Ta
 
 When a session is finished, stopped, or ended because she is tired, the screen shows how many minutes she has done today.
 
+The ending also shows her week: a small kolam for each day she moved, and only the dots for the other days. Nothing is said about a day she missed. This stays on her phone.
+
+After a finished session, **Send to family** makes a picture of her kolam with the minutes she did, and opens the phone's own share sheet. She picks who gets it, and nothing is sent before that. A browser that cannot share pictures saves it instead. We have not yet tried the share sheet on a real phone.
+
 ## A voice from home
 
 A son or daughter can record a short greeting and a "well done" on her phone. Tap **Family voice** on the first screen. Each message can be up to 10 seconds long, and can be played, recorded again or deleted. A message that was deleted or replaced can be brought back with one button until she leaves that screen. A recording that sounds like the cooker's whistle is not saved, so it cannot set the phone off. If the page is hidden while recording, that recording is thrown away.

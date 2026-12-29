@@ -3,7 +3,7 @@
 type Point = [number, number];
 
 // Drawn large, because browsers measure the length of very small curves badly.
-const SCALE = 10;
+export const SCALE = 10;
 
 /** A closed curve through the points, smooth at each one. */
 function smooth(points: Point[]): string {
@@ -89,6 +89,17 @@ export function ring(sets: number): string {
     .map((side) => `<path class="faint" d="${line(side)}"/><path class="drawn" pathLength="1" d="${line(side)}"/>`)
     .join("");
   return `<svg viewBox="-114 -114 228 228" aria-hidden="true"><circle class="disc" r="82"/>${dots}${lines}</svg>`;
+}
+
+/** A small kolam for one day: only the dots until she has moved that day. */
+export function day(drawn: boolean): string {
+  const { dots, lines } = diamond(1);
+  return (
+    `<svg viewBox="-36 -36 72 72" aria-hidden="true">` +
+    dots.map(([x, y]) => `<circle cx="${x * SCALE}" cy="${y * SCALE}" r="3.6"/>`).join("") +
+    (drawn ? lines.map((d) => `<path d="${d}"/>`).join("") : "") +
+    "</svg>"
+  );
 }
 
 /** The whole kolam for the first screen and the ending. It draws itself once. */

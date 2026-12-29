@@ -22,6 +22,36 @@ test("the first week allows 15 minutes a day, later weeks 25", () => {
   expect(diary.minutesLeft()).toBe(25);
 });
 
+const movedDays = () => diary.week().map((day) => day.moved);
+
+test("the week shows the days she moved, with today last", () => {
+  expect(movedDays()).toEqual([false, false, false, false, false, false, false]);
+  diary.record("cooking", 6, 6, []);
+  diary.record("steps", 1, 5, []);
+  now = new Date(2026, 11, 30, 9);
+  diary.record("free", 2, 6, []);
+
+  expect(movedDays()).toEqual([false, false, false, false, true, false, true]);
+  expect(diary.week().map((day) => day.weekday)).toEqual([4, 5, 6, 0, 1, 2, 3]);
+});
+
+test("a day leaves the week after seven days, across a new year", () => {
+  diary.record("cooking", 6, 6, []);
+  now = new Date(2027, 0, 3, 9);
+  expect(movedDays()[0]).toBe(true);
+  now = new Date(2027, 0, 4, 9);
+  expect(movedDays()).not.toContain(true);
+});
+
+test("a session with no finished set draws nothing, and an older diary still opens", () => {
+  diary.record("cooking", 0, 6, []);
+  expect(movedDays()).not.toContain(true);
+  saved.set("coach-diary", JSON.stringify({ firstDay: "2026-12-27", day: "2026-12-28", minutes: 5, moves: [], days: "x" }));
+  expect(movedDays()).not.toContain(true);
+  diary.record("cooking", 6, 6, []);
+  expect(movedDays()[6]).toBe(true);
+});
+
 test("the seventh day still counts as the first week", () => {
   diary.record("cooking", 6, 6, []);
   now = new Date(2027, 0, 3, 23);
