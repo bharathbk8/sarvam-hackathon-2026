@@ -6,7 +6,25 @@ A voice coach that helps a mother look after her health in the small gaps of her
 
 **Try it:** https://five-minutes-coach.onrender.com
 
-**Status:** Day 3. The first version is live. It has been tested with computer-made Tamil voices, not yet with a real person or in a real kitchen. "Five minutes" is a working name.
+<p>
+  <img src="pictures/welcome.png" width="190" alt="The first screen, with a big Start button in Tamil and English">
+  <img src="pictures/moving.png" width="190" alt="A drawn figure doing wall push-ups during a set">
+  <img src="pictures/family.png" width="190" alt="The Family voice screen, with a greeting and a well done saved">
+  <img src="pictures/ended.png" width="190" alt="The ending screen, showing five minutes done today">
+</p>
+
+**Status:** Tested with computer-made Tamil voices, not yet with a real person or in a real kitchen.
+
+## Try it in two minutes
+
+You do not need Tamil or a pressure cooker. Every screen also shows English, and every answer has a button.
+
+1. Open the link on a phone and tap **Start**. The free server can take up to a minute to wake up. Allow the microphone.
+2. Say "சமையல் நடக்கிறது" (samaiyal nadakkiradhu, "food is cooking"), or tap **Food is cooking**.
+3. It asks if anything hurts. Tap **My knee**. The knee moves are left out, and the next screen says so.
+4. Follow the first move. The coach speaks and counts.
+5. When it asks how that was, tap **It whistled**. It sends you to the stove and waits until you are ready.
+6. Tap **Ready**. It asks how the move was again, because a whistle never skips a question. Tap **Done**, then tap anywhere during the next move to stop.
 
 ## What it does
 
@@ -17,6 +35,10 @@ A voice coach that helps a mother look after her health in the small gaps of her
 | She is free | "I am free" | The same strength moves, plus one with a chair |
 
 The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job. If it whistles while the coach is waiting for an answer, the same question is asked again after she says she is ready, before any move.
+
+No pressure cooker? Turn off **Listen for the cooker whistle** on the screen where she picks a session. The phone then checks no sound for a whistle, the **It whistled** button is hidden, and the session runs on time alone. The switch is on at first, and the phone remembers her choice.
+
+When a session is finished, stopped, or ended because she is tired, the screen shows how many minutes she has done today.
 
 ## A voice from home
 
@@ -40,7 +62,7 @@ We have tested it only with made-up sounds and speech recordings, not yet with a
 - If the page is hidden during a set, the set does not count. The coach asks if she is ready when she comes back.
 - For half a second after the screen changes, taps do nothing, so a double tap cannot press the next button. A Stop, pain or dizzy button that was already there is never held back.
 - Moves come only from [our own list](shared/moves.json). The AI picks the order and cannot add a move.
-- An unclear answer is asked once more. Then the session stops, or stays paused if the cooker whistled. The question after the 15 minute wait stays on screen for five more minutes first.
+- An unclear answer is asked once more. Then the question stays on screen with its buttons for five more minutes, and the session stops if nobody answers. No move starts without an answer.
 - The daily limit is 15 minutes in the first week and 25 after that. This is our own choice, not medical advice.
 - It is not a cooker alarm or a medical device. Anyone who takes insulin or diabetes tablets should ask their doctor first.
 
@@ -57,9 +79,9 @@ If Sarvam or the internet is not available, the session goes on with the saved v
 
 ## Privacy
 
-During a session the microphone stays on, so that the phone can hear the cooker's whistle. The phone checks that sound itself, and it never leaves the phone. After a session, **Back to the start** turns the microphone off.
+During a session the microphone stays on, for her answers and, unless she has switched it off, the cooker's whistle. Apart from her answers, its sound never leaves the phone. After a session, **Back to the start** turns the microphone off.
 
-Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. In strength sessions, what she said about pain and the names of her last moves also go to Sarvam, to choose the order of the moves. We do not save any of this. Her minutes and last moves are stored on her phone.
+Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. In strength sessions, what she said about pain and the names of her last moves also go to Sarvam, to choose the order of the moves. We do not save any of this. Her minutes, last moves and cooker choice are stored on her phone.
 
 Family messages are kept only in that browser, on that phone. They are never sent to our server, to Sarvam or anywhere else. On the Family voice screen, the microphone is on only while a message is being recorded. A deleted or replaced message is held in memory until she leaves that screen, so that it can be brought back. Anyone using the same browser can play or delete them. Clearing the browser's data removes them, and some browsers clear it by themselves after a while, so do not keep the only copy of anything there.
 
@@ -88,7 +110,7 @@ Open http://127.0.0.1:8000 and allow the microphone. On a phone, the microphone 
 
 ## Credits
 
-Sarvam has no spending limit per key, so the server keeps its own count. It stops calling Sarvam after 25 credits in a day or 100 in total, and the app goes on with buttons. Change the limits with `CREDIT_LIMIT_DAILY` and `CREDIT_LIMIT_TOTAL`. The count is an estimate from Sarvam's prices, kept in `data/spend.json`.
+Sarvam has no spending limit per key, so the server keeps its own count. It stops calling Sarvam after 25 credits in a day or 100 in total, and the app goes on with buttons. The live app stops at 75 in total, set in `render.yaml`. Change the limits with `CREDIT_LIMIT_DAILY` and `CREDIT_LIMIT_TOTAL`. The count is an estimate from Sarvam's prices, kept in `data/spend.json`.
 
 ## Put it online
 
