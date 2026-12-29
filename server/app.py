@@ -10,11 +10,14 @@ from pydantic import BaseModel, Field
 from sarvamai import SarvamAI
 
 from server.budget import BudgetSpent
-from server.limiter import Limiter
+from server.limiter import Limiter, visitor_key
 from server.plan import SARVAM_ERRORS, make_plan
+from server.size import SizeLimit
 from server.understand import MAX_SECONDS, SAMPLE_RATE, BadClip, Charges, understand
 
 MAX_BYTES = MAX_SECONDS * SAMPLE_RATE * 2 + 1000
+FORM_BYTES = 4 * 1024  # what the upload form adds around the clip
+OTHER_BYTES = 8 * 1024  # for every other request
 
 Question = Literal["start", "hurts", "steps_when", "set_end", "ready"]
 Language = Literal["ta-IN"]
@@ -30,9 +33,10 @@ class PlanRequest(BaseModel):
 
 def create_app(sarvam: SarvamAI, budget: Charges, limiters: Sequence[Limiter], web: Path | None = None) -> FastAPI:
     app = FastAPI(title="Home health coach", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(SizeLimit, limits={"/api/understand": MAX_BYTES + FORM_BYTES}, otherwise=OTHER_BYTES)
 
     def check_visitor(request: Request) -> None:
-        visitor = request.client.host if request.client else "unknown"
+        visitor = visitor_key(request.client.host if request.client else None)
         if not all(limiter.allow(visitor) for limiter in limiters):
             raise HTTPException(429, "too_many_requests")
 
