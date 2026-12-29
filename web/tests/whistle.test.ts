@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { WhistleListener } from "../src/whistle";
-import { chunks, fan, mix, mixer, RATE, sizzle, talk, vessel, whistle } from "./noises";
+import { chunks, fan, mix, mixer, RATE, sizzle, splash, talk, vessel, whistle } from "./noises";
 
 function times(sound: (t: number) => number, seconds: number, rate = RATE): number[] {
   const listener = new WhistleListener(rate);
@@ -57,6 +57,7 @@ test.each([
   ["steel vessels", mix([0.5, vessel(3)], [0.5, vessel(5)], [0.03, fan()])],
   ["a mixer", mix([0.4, mixer(3, 15)], [0.03, fan()])],
   ["oil that slowly starts to sizzle", mix([0.1, sizzle(2)], [0.01, fan()])],
+  ["food dropped into hot oil", mix([0.4, splash(3, 0.8)], [0.02, fan()])],
   ["a very short spurt of steam", mix([0.3, whistle(3, 3.6)], [0.03, fan()])],
 ])("ignores %s", (_, sound) => {
   expect(times(sound, 25)).toEqual([]);

@@ -8,9 +8,9 @@ A voice coach that helps a mother look after her health in the small gaps of her
 
 <p>
   <img src="pictures/welcome.png" width="190" alt="The first screen, with a big Start button in Tamil and English">
-  <img src="pictures/moving.png" width="190" alt="A drawn figure doing wall push-ups during a set">
-  <img src="pictures/family.png" width="190" alt="The Family voice screen, with a greeting and a well done saved">
-  <img src="pictures/ended.png" width="190" alt="The ending screen, showing five minutes done today">
+  <img src="pictures/moving.png" width="190" alt="A woman doing wall push-ups inside a ring of kolam that fills in as she moves">
+  <img src="pictures/family.png" width="190" alt="The Family voice screen, with a greeting and a well done to record">
+  <img src="pictures/ended.png" width="190" alt="A finished kolam on the ending screen, with five minutes done today">
 </p>
 
 **Status:** Tested with computer-made Tamil voices, not yet with a real person or in a real kitchen.
@@ -23,8 +23,10 @@ You do not need Tamil or a pressure cooker. Every screen also shows English, and
 2. Say "சமையல் நடக்கிறது" (samaiyal nadakkiradhu, "food is cooking"), or tap **Food is cooking**.
 3. It asks if anything hurts. Tap **My knee**. The knee moves are left out, and the next screen says so.
 4. Follow the first move. The coach speaks and counts.
-5. When it asks how that was, tap **It whistled**. It sends you to the stove and waits until you are ready.
-6. Tap **Ready**. It asks how the move was again, because a whistle never skips a question. Tap **Done**, then tap anywhere during the next move to stop.
+5. When it asks how that was, tap **Done**. The ring of kolam around her fills in with each set.
+6. After the next move, tap **It hurts**. The session ends at once, with no next move.
+
+To see the whole kolam, finish a session. It takes about five minutes.
 
 ## What it does
 
@@ -34,9 +36,9 @@ You do not need Tamil or a pressure cooker. Every screen also shows English, and
 | She has eaten | "I have eaten" | 10 minutes of steps on the spot, now or in 15 minutes |
 | She is free | "I am free" | The same strength moves, plus one with a chair |
 
-The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job. If it whistles while the coach is waiting for an answer, the same question is asked again after she says she is ready, before any move.
+Each session draws a kolam, the pattern made with rice flour at the door of a Tamil home. Every set closes a part of the ring, and a finished session shows a whole kolam.
 
-No pressure cooker? Turn off **Listen for the cooker whistle** on the screen where she picks a session. The phone then checks no sound for a whistle, the **It whistled** button is hidden, and the session runs on time alone. The switch is on at first, and the phone remembers her choice.
+**With a pressure cooker, if she likes.** Turn on **Listen for the cooker whistle** on the screen where she picks a session. It is off at first, and the phone remembers her choice. The whistle can then start the strength session, and the next one pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job. If it whistles while the coach is waiting for an answer, the same question is asked again after she says she is ready, before any move.
 
 When a session is finished, stopped, or ended because she is tired, the screen shows how many minutes she has done today.
 
@@ -50,9 +52,9 @@ We have tested this with stand-ins for the microphone, not yet with a family mem
 
 ## How it hears the whistle
 
-The phone does this by itself, with no AI and no internet. It looks for a high sound that starts suddenly and stays on for more than a second. It compares each moment with the sound just before, so a steady fan is cancelled out.
+This is only used when cooker listening is on. The phone does it by itself, with no AI and no internet. It looks for a high sound that starts suddenly and stays on for more than a second. It compares each moment with the sound just before, so a steady fan is cancelled out.
 
-We have tested it only with made-up sounds, and with Tamil, Hindi and English speech made by a computer, not yet with a real cooker. It heard 457 of 576 made-up whistles over a fan, frying and talking. Most of the ones it missed were quiet. A tap turned on close by, food dropped into hot oil, or a phone ringing may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
+We have tested it only with made-up sounds, and with Tamil, Hindi and English speech made by a computer, not yet with a real cooker. It heard 457 of 576 made-up whistles over a fan, frying and talking. Most of the ones it missed were quiet. A tap turned on close by, food that goes on sizzling in hot oil, or a phone ringing may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
 
 ## Safety
 

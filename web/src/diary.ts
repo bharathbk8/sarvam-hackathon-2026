@@ -32,13 +32,13 @@ export class Diary {
     return Math.max(0, limit - page.minutes);
   }
 
-  /** Whether to listen for the cooker's whistle. On unless she has switched it off. */
+  /** Whether to listen for the cooker's whistle. Off until she switches it on. */
   get cookerOn(): boolean {
     if (this.cooker === null) {
       try {
-        this.cooker = this.store.getItem(COOKER_KEY) !== "off";
+        this.cooker = this.store.getItem(COOKER_KEY) === "on";
       } catch {
-        this.cooker = true;
+        this.cooker = false;
       }
     }
     return this.cooker;

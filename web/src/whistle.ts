@@ -15,6 +15,7 @@ const MOMENT_AGO = 30; // frames, 1.5 seconds
 const MEMORY = 80; // frames, 4 seconds
 const WINDOW = 24; // frames, 1.2 seconds
 const NEEDED = 22; // of those frames
+const FADES_BY = 3; // dB from the start to the end of the window, a whistle holds steady
 const QUIET_AGAIN = 60; // frames, 3 seconds before the next whistle can count
 
 /** Lets through only what is above a pitch. Two are used in a row to make it steeper. */
@@ -89,11 +90,20 @@ export class WhistleListener {
     if (this.recent.length > WINDOW) this.recent.shift();
     const ready = this.quietFrames >= QUIET_AGAIN;
     this.quietFrames = like ? (ready ? QUIET_AGAIN : 0) : Math.min(QUIET_AGAIN, this.quietFrames + 1);
-    if (!ready || this.recent.filter(Boolean).length < NEEDED) return false;
+    if (!ready || this.recent.filter(Boolean).length < NEEDED || this.isFading()) return false;
     this.recent = [];
     this.quietFrames = 0;
     return true;
   }
+
+  /** Food dropped in hot oil is loudest at once and then dies away. */
+  private isFading(): boolean {
+    const third = WINDOW / 3;
+    const window = this.before.slice(-WINDOW);
+    const total = (frames: { high: number }[]) => frames.reduce((sum, f) => sum + f.high, 0);
+    return decibels(total(window.slice(0, third))) - decibels(total(window.slice(-third))) > FADES_BY;
+  }
+
   private isLikeWhistle(now: { all: number; high: number }): boolean {
     const count = this.before.length - MOMENT_AGO;
     if (count < 1) return false;

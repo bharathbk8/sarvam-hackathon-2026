@@ -78,25 +78,25 @@ const blockedStore = {
 const again = () =>
   new Diary({ getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => void saved.set(key, value) }, () => now);
 
-test("the cooker is listened for until she switches it off, and the choice is remembered", () => {
-  expect(diary.cookerOn).toBe(true);
-  diary.cookerOn = false;
+test("the cooker is listened for only when she switches it on, and the choice is remembered", () => {
   expect(diary.cookerOn).toBe(false);
-  expect(again().cookerOn).toBe(false);
-  again().cookerOn = true;
-  expect(again().cookerOn).toBe(true);
-});
-
-test("a damaged choice reads as on", () => {
-  saved.set("coach-cooker", "maybe");
+  diary.cookerOn = true;
   expect(diary.cookerOn).toBe(true);
+  expect(again().cookerOn).toBe(true);
+  again().cookerOn = false;
+  expect(again().cookerOn).toBe(false);
 });
 
-test("with storage blocked the switch still works, starting from on", () => {
+test("a damaged choice reads as off", () => {
+  saved.set("coach-cooker", "maybe");
+  expect(diary.cookerOn).toBe(false);
+});
+
+test("with storage blocked the switch still works, starting from off", () => {
   const other = new Diary(blockedStore, () => now);
-  expect(other.cookerOn).toBe(true);
-  other.cookerOn = false;
   expect(other.cookerOn).toBe(false);
+  other.cookerOn = true;
+  expect(other.cookerOn).toBe(true);
 });
 
 test("using the switch does not start the first week or use up minutes", () => {

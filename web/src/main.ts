@@ -11,6 +11,7 @@ import { Diary } from "./diary";
 import { FAMILY_LINES, WAIT_SECONDS, type FamilyLine, type Kind, type State } from "./engine";
 import { Family, type Found } from "./family";
 import { showMove } from "./figures";
+import { floor, ring } from "./kolam";
 import { linked } from "./signals";
 import { TapGuard } from "./taps";
 import { FAMILY, KINDS, LEFT_OUT, MESSAGES, MOVES, REPLIES, todayMinutes, WORDS, type Words } from "./words";
@@ -139,6 +140,27 @@ function kolam(state: State): HTMLElement {
     "</svg>";
   return holder;
 }
+
+/** The move in the middle, and a ring of kolam that closes as the sets are done. */
+function stage(state: State): HTMLElement {
+  const holder = h("div", { class: "ring", role: "img", "aria-label": `${state.setsDone} / ${state.sets.length}` });
+  holder.innerHTML = ring(state.sets.length);
+  return h("div", { class: "stage" }, holder, h("div", { class: "figure" }));
+}
+
+function picture(look: string, svg: string): HTMLElement {
+  const holder = h("span", { class: look, "aria-hidden": "true" });
+  holder.innerHTML = svg;
+  return holder;
+}
+
+const ICONS: Record<Kind | "family", string> = {
+  cooking: '<path d="M9 21H39V32A7 7 0 0 1 32 39H16A7 7 0 0 1 9 32ZM5 21H43M18 14Q15 11 18 7M25 14Q22 11 25 7M32 14Q29 11 32 7"/>',
+  steps: '<path d="M27 15L22 26L29 32L27 42M22 26L18 34L11 38M27 15L18 20L15 27M27 15L32 22L38 23"/><circle cx="29" cy="7.5" r="3.5"/>',
+  free: '<circle cx="24" cy="24" r="7"/><path d="M24 6V11M24 37V42M6 24H11M37 24H42M11.3 11.3L14.8 14.8M33.2 33.2L36.7 36.7M11.3 36.7L14.8 33.2M33.2 14.8L36.7 11.3"/>',
+  family: '<path d="M24 41L9.5 26.5A9 9 0 0 1 24 15.5A9 9 0 0 1 38.5 26.5Z"/>',
+};
+const icon = (name: Kind | "family") => picture(`icon ${name}`, `<svg viewBox="0 0 48 48">${ICONS[name]}</svg>`);
 
 interface Recording {
   line: FamilyLine;
@@ -313,7 +335,7 @@ function message(view: NonNullable<typeof voices>, line: FamilyLine): HTMLElemen
     saved === undefined
       ? h("div", { class: "status wait" }, both(WORDS.thinking))
       : saved === "none"
-        ? action("record", FAMILY.record, () => record(line))
+        ? action("record", FAMILY.record, () => record(line), "main")
         : h(
             "div",
             { class: "row" },
@@ -350,9 +372,9 @@ function familyScreen(view: NonNullable<typeof voices>): Child[] {
 
 function welcome(): HTMLElement[] {
   return [
-    h("header", {}, both(WORDS.title, "h1"), both(WORDS.promise, "p")),
+    h("header", {}, picture("floor", floor()), both(WORDS.title, "h1"), both(WORDS.promise, "p")),
     h("button", { class: "main huge", type: "button", onclick: open }, both(WORDS.start)),
-    button(FAMILY.title, openFamily, "quiet"),
+    h("button", { class: "quiet with-icon", type: "button", "data-key": FAMILY.title[1], onclick: openFamily }, icon("family"), both(FAMILY.title)),
     h("footer", {}, both(WORDS.doctor, "p"), both(WORDS.microphone, "p"), both(WORDS.notAlarm, "p")),
   ];
 }
@@ -392,7 +414,12 @@ function screen(state: State): Child[] {
   switch (state.screen) {
     case "home": {
       const kinds = (["cooking", "steps", "free"] as Kind[]).map((kind) =>
-        button(KINDS[kind], () => coach.send({ type: "choose", kind }), `kind ${kind}`),
+        h(
+          "button",
+          { class: `kind with-icon ${kind}`, type: "button", "data-key": KINDS[kind][1], onclick: () => coach.send({ type: "choose", kind }) },
+          icon(kind),
+          both(KINDS[kind]),
+        ),
       );
       const speak = coach.doing.what === "nothing" && button(WORDS.speak, () => coach.send({ type: "open" }), "quiet");
       // With no microphone there is nothing to switch.
@@ -420,8 +447,7 @@ function screen(state: State): Child[] {
     case "moving": {
       const { move } = state.sets[state.setsDone];
       return [
-        kolam(state),
-        h("div", { class: "figure" }),
+        stage(state),
         both(MOVES[move], "h2"),
         // What the voice says, for someone in the house who reads English.
         h("p", { class: "how", lang: "en" }, lines[`move_${move}` as keyof typeof lines].en),
@@ -439,7 +465,9 @@ function screen(state: State): Child[] {
     case "ended": {
       const minutes = diary.minutesToShow(state.end);
       const today = minutes > 0 && h("p", { class: "today" }, both(todayMinutes(minutes)));
-      return [state.sets.length > 0 && kolam(state), spoken, today, button(WORDS.again, leaveSession, "main")];
+      // The whole kolam is only for a session done to the end.
+      const drawing = state.end === "finished" ? picture("floor", floor()) : state.sets.length > 0 && kolam(state);
+      return [drawing, spoken, today, button(WORDS.again, leaveSession, "main")];
     }
   }
 }
