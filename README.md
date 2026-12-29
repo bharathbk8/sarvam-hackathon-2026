@@ -52,7 +52,7 @@ We have tested this with stand-ins for the microphone, not yet with a family mem
 
 The phone does this by itself, with no AI and no internet. It looks for a high sound that starts suddenly and stays on for more than a second. It compares each moment with the sound just before, so a steady fan is cancelled out.
 
-We have tested it only with made-up sounds and speech recordings, not yet with a real cooker. A tap turned on close by, or food dropped into hot oil, may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
+We have tested it only with made-up sounds, and with Tamil, Hindi and English speech made by a computer, not yet with a real cooker. It heard 457 of 576 made-up whistles over a fan, frying and talking. Most of the ones it missed were quiet. A tap turned on close by, food dropped into hot oil, or a phone ringing may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
 
 ## Safety
 

@@ -8,8 +8,8 @@
 const FRAME_SECONDS = 0.05;
 const HIGH_FROM = 1200; // Hz
 const LOW_CUT = 120; // Hz, removes rumble
-const HIGH_SHARE = 0.5; // of the added sound
-const LOUDER_BY = 10; // dB above a moment ago
+const HIGH_SHARE = 0.4; // of the added sound
+const LOUDER_BY = 7; // dB above a moment ago
 const QUIETEST = -50; // dB, softer sounds are ignored
 const MOMENT_AGO = 30; // frames, 1.5 seconds
 const MEMORY = 80; // frames, 4 seconds
