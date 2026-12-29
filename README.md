@@ -1,10 +1,14 @@
 # Five minutes for yourself
 
-Our entry for the Sarvam Year-End Hackathon, December 25 to 29, 2026, in the Hit the Gym track. Built by team Radiance, two people.
+Our entry for the Sarvam Year-End Hackathon, December 25 to 29, 2026, in the Hit the Gym track. Built by team Radiance: [Bharath Kumar](https://github.com/bharathbk8) and [Jegadeesh](https://github.com/jegadeesh17).
 
 A voice coach that helps a mother look after her health in the small gaps of her day at home. It coaches gentle strength moves while the food cooks, and easy indoor steps after she eats. It speaks Tamil, and she can answer by voice or with big buttons.
 
 **Try it:** https://five-minutes-coach-9z7y.onrender.com
+
+**Watch it (92 seconds):** https://youtu.be/7bUPXMXgII8
+
+The mother's and son's voices in the video are computer-made.
 
 <p>
   <img src="pictures/welcome.png" width="190" alt="The first screen, with a big Start button in Tamil and English">
