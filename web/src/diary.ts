@@ -1,9 +1,11 @@
-// Remembers today's minutes and the last moves, only on this phone.
+// Remembers today's minutes, the last moves and whether to listen for the cooker, only on this phone.
 
 import safeList from "../../shared/moves.json";
-import type { Kind } from "./engine";
+import type { End, Kind } from "./engine";
 
 const KEY = "coach-diary";
+// Kept apart, so that using the switch does not start the first week.
+const COOKER_KEY = "coach-cooker";
 const FIRST_WEEK_MINUTES = 15;
 const DAILY_MINUTES = 25;
 
@@ -16,6 +18,7 @@ interface Page {
 
 export class Diary {
   private memory: Page | null = null;
+  private cooker: boolean | null = null;
 
   constructor(
     private store: Pick<Storage, "getItem" | "setItem">,
@@ -27,6 +30,35 @@ export class Diary {
     const daysSinceStart = Math.round((Date.parse(this.today()) - Date.parse(page.firstDay)) / 86_400_000);
     const limit = daysSinceStart < 7 ? FIRST_WEEK_MINUTES : DAILY_MINUTES;
     return Math.max(0, limit - page.minutes);
+  }
+
+  /** Whether to listen for the cooker's whistle. On unless she has switched it off. */
+  get cookerOn(): boolean {
+    if (this.cooker === null) {
+      try {
+        this.cooker = this.store.getItem(COOKER_KEY) !== "off";
+      } catch {
+        this.cooker = true;
+      }
+    }
+    return this.cooker;
+  }
+
+  set cookerOn(on: boolean) {
+    this.cooker = on;
+    try {
+      this.store.setItem(COOKER_KEY, on ? "on" : "off");
+    } catch {
+      // Blocked storage: the choice still holds until the page is closed.
+    }
+  }
+
+  /** Today's whole minutes for the ending screen, or 0 when none should be shown. */
+  minutesToShow(end?: End): number {
+    // Not after pain, dizziness or anything else that cut the session off.
+    if (end !== "finished" && end !== "tired" && end !== "stopped") return 0;
+    // Rounded down. The small addition makes up for sums such as six sixths.
+    return Math.floor(this.read().minutes + 1e-6);
   }
 
   lastMoves(): string[] {

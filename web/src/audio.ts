@@ -66,12 +66,21 @@ export class Phone {
   private played: Promise<void> = Promise.resolve();
   private onSamples: ((chunk: Float32Array) => void) | null = null;
   private closed = false;
+  private whistle: WhistleListener | null = null;
+  private forCooker = true;
 
   /** Without `onWhistle` the phone does not listen for the cooker, as when recording a family message. */
   constructor(
     private onWhistle?: () => void,
     private family = new Family(),
   ) {}
+
+  /** Switched off, no sound is checked for a whistle. The microphone still hears her answers. */
+  set listensForCooker(on: boolean) {
+    // It starts afresh, so nothing heard before the change can count.
+    if (on !== this.forCooker) this.whistle = null;
+    this.forCooker = on;
+  }
 
   get hears(): boolean {
     return Boolean(this.microphone?.getAudioTracks().some((track) => track.readyState === "live"));
@@ -305,10 +314,11 @@ export class Phone {
       if (this.closed) return this.closeMicrophone();
       await this.context.audioWorklet.addModule("/capture.js");
       const capture = new AudioWorkletNode(this.context, "capture", { numberOfOutputs: 0 });
-      const whistle = this.onWhistle && new WhistleListener(this.context.sampleRate);
       capture.port.onmessage = ({ data }) => {
         this.onSamples?.(data);
-        if (whistle?.heard(data)) this.onWhistle!();
+        if (!this.onWhistle || !this.forCooker) return;
+        this.whistle ??= new WhistleListener(this.context.sampleRate);
+        if (this.whistle.heard(data)) this.onWhistle();
       };
       this.context.createMediaStreamSource(stream).connect(capture);
       this.capturing = capture;
@@ -322,6 +332,7 @@ export class Phone {
   private closeMicrophone(): void {
     if (this.capturing) this.capturing.port.onmessage = null;
     this.capturing = null;
+    this.whistle = null;
     this.microphone?.getTracks().forEach((track) => track.stop());
     this.microphone = null;
   }

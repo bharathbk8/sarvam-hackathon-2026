@@ -20,8 +20,8 @@ export const WORDS = {
     "This is not a cooker alarm or a medical device.",
   ],
   microphone: [
-    "கேள்விக்கு நீங்கள் சொல்லும் பதில், புரிந்துகொள்வதற்காக Sarvam நிறுவனத்துக்குப் போகும். வலிமைப் பயிற்சியில், கடைசியாகச் செய்த அசைவுகளின் பெயர்களும் போகும். நாங்கள் இவற்றைச் சேமிப்பதில்லை. பயிற்சியின்போது, குக்கர் விசிலைக் கேட்க மைக் இயங்கிக்கொண்டே இருக்கும். அந்தச் சத்தம் உங்கள் போனிலேயே இருக்கும். முதல் பக்கத்துக்குத் திரும்பினால் மைக் அணைந்துவிடும். குடும்பத்தின் குரல் பதிவுகள் எங்கும் அனுப்பப்படாது.",
-    "Your answer to a question goes to Sarvam, to be understood. In strength sessions, the names of your last moves go too. We do not save them. During a session the microphone stays on to hear the cooker's whistle, and that sound stays on your phone. The microphone turns off when you go back to the start. Family recordings are never sent.",
+    "கேள்விக்கு நீங்கள் சொல்லும் பதில், புரிந்துகொள்வதற்காக Sarvam நிறுவனத்துக்குப் போகும். வலிமைப் பயிற்சியில், கடைசியாகச் செய்த அசைவுகளின் பெயர்களும் போகும். நாங்கள் இவற்றைச் சேமிப்பதில்லை. பயிற்சியின்போது மைக் இயங்கிக்கொண்டே இருக்கும். குக்கர் விசில் கேட்பது ஆன் ஆக இருந்தால், விசிலையும் கேட்கும். உங்கள் பதில்களைத் தவிர, மற்ற சத்தம் உங்கள் போனிலேயே இருக்கும். முதல் பக்கத்துக்குத் திரும்பினால் மைக் அணைந்துவிடும். குடும்பத்தின் குரல் பதிவுகள் எங்கும் அனுப்பப்படாது.",
+    "Your answer to a question goes to Sarvam, to be understood. In strength sessions, the names of your last moves go too. We do not save them. During a session the microphone stays on. If cooker listening is switched on, it also hears the whistle. Apart from your answers, its sound stays on your phone. The microphone turns off when you go back to the start. Family recordings are never sent.",
   ],
   listening: ["கேட்கிறேன், சொல்லுங்கள்", "Listening"],
   thinking: ["ஒரு நிமிடம்", "One moment"],
@@ -29,6 +29,9 @@ export const WORDS = {
   speak: ["பேசிச் சொல்ல", "Speak instead"],
   tapToStop: ["நிறுத்த, திரையைத் தொடுங்கள்", "Tap anywhere to stop"],
   waitingForWhistle: ["குக்கர் விசில் வந்தாலும் தொடங்கும்", "The cooker's whistle can start it too."],
+  cooker: ["குக்கர் விசில் கேட்பது", "Listen for the cooker whistle"],
+  on: ["ஆன்", "On"],
+  off: ["ஆஃப்", "Off"],
   whistled: ["விசில் வந்தது", "It whistled"],
   stop: ["நிறுத்து", "Stop"],
   startNow: ["இப்போதே தொடங்கு", "Start now"],
@@ -36,6 +39,11 @@ export const WORDS = {
   rest: ["ஓய்வு எடுங்கள்", "Rest"],
   again: ["முதல் பக்கம்", "Back to the start"],
 } satisfies Record<string, Words>;
+
+export const todayMinutes = (minutes: number): Words => [
+  `இன்று நீங்கள் செய்தது: ${minutes}\u00a0${minutes === 1 ? "நிமிடம்" : "நிமிடங்கள்"}`,
+  `You have moved for ${minutes}\u00a0${minutes === 1 ? "minute" : "minutes"} today.`,
+];
 
 export const FAMILY = {
   title: ["குடும்பத்தின் குரல்", "Family voice"],

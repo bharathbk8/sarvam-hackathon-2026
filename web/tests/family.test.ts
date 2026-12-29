@@ -575,3 +575,83 @@ test("the error note's English line has enough contrast to read", () => {
   expect(css).toMatch(/\.note \.both > small \{ opacity: 1; \}/);
   expect((light(color("rice")) + 0.05) / (light(color("kumkum")) + 0.05)).toBeGreaterThanOrEqual(4.5);
 });
+
+describe("with the cooker switched off", () => {
+  beforeEach(() => void vi.useFakeTimers());
+
+  const cooker = () => mix([0.2, whistle(1, 6)], [0.01, fan()]);
+
+  async function session(on: boolean) {
+    const browser = fakeBrowser();
+    vi.stubGlobal("fetch", async () => new Response("line"));
+    const whistled = vi.fn();
+    const phone = new Phone(whistled, fakeShelf().family);
+    phone.listensForCooker = on;
+    await phone.open();
+    /** Sends a stretch of a noise through the microphone. */
+    const hear = (noise: (t: number) => number, from: number, to: number) => {
+      for (const [chunk, at] of chunks(noise, to, 48000, 4800)) if (at > from) browser.send(chunk);
+    };
+    return { browser, phone, whistled, hear };
+  }
+
+  test("a whistle is heard when it is on", async () => {
+    const { whistled, hear } = await session(true);
+    hear(cooker(), 0, 7);
+    expect(whistled).toHaveBeenCalledTimes(1);
+  });
+
+  test("no sound is checked for a whistle", async () => {
+    const heard = vi.spyOn(WhistleListener.prototype, "heard");
+    const { whistled, hear } = await session(false);
+    hear(cooker(), 0, 7);
+    expect(heard).not.toHaveBeenCalled();
+    expect(whistled).not.toHaveBeenCalled();
+  });
+
+  test("switching off in the middle of a whistle stops it counting", async () => {
+    const { phone, whistled, hear } = await session(true);
+    hear(cooker(), 0, 1.5);
+    phone.listensForCooker = false;
+    hear(cooker(), 1.5, 7);
+    expect(whistled).not.toHaveBeenCalled();
+  });
+
+  test("switching on again does not fire on a whistle that began while it was off", async () => {
+    const { phone, whistled, hear } = await session(false);
+    hear(cooker(), 0, 3);
+    phone.listensForCooker = true;
+    hear(cooker(), 3, 7);
+    expect(whistled).not.toHaveBeenCalled();
+  });
+
+  test("what was heard just before the switch is forgotten", async () => {
+    const { phone, whistled, hear } = await session(true);
+    // Most of what is needed to be certain of a whistle.
+    hear(cooker(), 0, 2);
+    phone.listensForCooker = false;
+    phone.listensForCooker = true;
+    hear(cooker(), 2, 7);
+    expect(whistled).not.toHaveBeenCalled();
+  });
+
+  test("switching on again works at once for the next whistle", async () => {
+    const { phone, whistled, hear } = await session(false);
+    hear(cooker(), 0, 7);
+    phone.listensForCooker = true;
+    hear(mix([0.2, whistle(3, 8)], [0.01, fan()]), 0, 9);
+    expect(whistled).toHaveBeenCalledTimes(1);
+  });
+
+  test("an answer being recorded carries on through the switch", async () => {
+    const { browser, phone } = await session(true);
+    const answer = phone.record(new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(300);
+    browser.sound(0.2);
+    phone.listensForCooker = false;
+    browser.sound(0.2);
+    phone.listensForCooker = true;
+    await vi.advanceTimersByTimeAsync(8000);
+    expect((await answer)?.size).toBe(44 + 2 * 16000 * 2);
+  });
+});

@@ -71,6 +71,15 @@ button.steps { border-left-color: var(--turmeric); }
 button.free { border-left-color: var(--leaf); }
 
 .choices { display: grid; gap: 0.7rem; }
+/* On or off shows in the knob's place and fill and in the word under it, not by colour alone. */
+button.switch { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; background: transparent; color: inherit; border-color: currentColor; font-size: 1.25rem; padding-block: 0.5rem; }
+.switch .state { display: grid; flex: none; justify-items: center; text-align: center; font-size: 1.1rem; }
+.switch .state small { font-size: 0.9rem; }
+.knob { position: relative; width: 3.6rem; height: 2rem; border: 2.5px solid; border-radius: 1rem; }
+.knob::after { content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: currentColor; }
+.switch[aria-checked="true"] .knob { background: var(--front); border-color: var(--front); }
+.switch[aria-checked="true"] .knob::after { left: auto; right: 0.2rem; background: var(--back); }
+.today { font-size: 1.35rem; font-weight: 700; }
 .message { display: grid; gap: 0.5rem; }
 h3 { font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
 .message .row button { min-height: 4rem; font-size: 1.2rem; padding: 0.5rem; text-align: center; }
@@ -89,6 +98,7 @@ button.far { margin-top: 3rem; width: auto; align-self: center; font-size: 1rem;
 .row { display: flex; gap: 0.7rem; align-items: center; }
 .row > * { flex: 1; }
 .row > p { text-align: right; }
+.row > p:only-child { text-align: center; }
 
 .status { min-height: 3.2rem; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 0.9rem; }
 .status.live::before {
@@ -124,6 +134,16 @@ button.far { margin-top: 3rem; width: auto; align-self: center; font-size: 1rem;
   body[data-screen="asking"] .choices { gap: 0.4rem; }
   body[data-screen="asking"] button { min-height: 3.1rem; font-size: 1.2rem; padding-block: 0.2rem; }
   body[data-screen="asking"] .kolam svg { max-height: 2.5rem; }
+}
+
+/* Short phones: the three choices and the cooker switch stay on the first screen, and moving fits. */
+@media (max-height: 700px) {
+  body[data-screen="home"] #app { gap: 0.6rem; padding-block: 0.75rem; }
+  body[data-screen="home"] h2 { font-size: 1.45rem; }
+  body[data-screen="home"] .choices { gap: 0.5rem; }
+  body[data-screen="home"] button.kind { min-height: 4.8rem; font-size: 1.5rem; padding-block: 0.4rem; }
+  body[data-screen="home"] .status { min-height: 2rem; }
+  body[data-screen="moving"] .figure svg { height: 36dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,13 +13,17 @@ import { Family, type Found } from "./family";
 import { showMove } from "./figures";
 import { linked } from "./signals";
 import { TapGuard } from "./taps";
-import { FAMILY, KINDS, MESSAGES, MOVES, REPLIES, WORDS, type Words } from "./words";
+import { FAMILY, KINDS, MESSAGES, MOVES, REPLIES, todayMinutes, WORDS, type Words } from "./words";
 
 const WAKE_PATIENCE = 2; // seconds
 const GET_READY = 1; // seconds, for "speak now" to be read out before recording
 
 const app = document.querySelector<HTMLElement>("#app")!;
-const diary = new Diary(localStorage);
+// With storage blocked, even naming localStorage can throw, so it is only named inside the calls.
+const diary = new Diary({
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+});
 const family = new Family();
 let phone: Phone | null = null;
 let stopFigure = () => {};
@@ -353,6 +357,24 @@ function welcome(): HTMLElement[] {
   ];
 }
 
+// Only the phone is told. The coach carries on with whatever it is saying or hearing.
+function switchCooker(): void {
+  diary.cookerOn = !diary.cookerOn;
+  if (phone) phone.listensForCooker = diary.cookerOn;
+  render();
+}
+
+function cookerSwitch(): HTMLElement {
+  const on = diary.cookerOn;
+  return h(
+    "button",
+    { class: "switch", type: "button", role: "switch", "aria-checked": String(on), "data-key": "cooker", onclick: switchCooker },
+    both(WORDS.cooker),
+    // A screen reader has this from aria-checked, so it is not read twice.
+    h("span", { class: "state", "aria-hidden": "true" }, h("span", { class: "knob" }), both(on ? WORDS.on : WORDS.off)),
+  );
+}
+
 function screen(state: State): Child[] {
   const reply = (question: keyof typeof REPLIES) =>
     REPLIES[question].map(([meaning, words, tone]) =>
@@ -364,7 +386,7 @@ function screen(state: State): Child[] {
       ),
     );
   const stop = button(WORDS.stop, () => coach.send({ type: "stop" }), "stop", { "data-urgent": "stop" });
-  const whistled = state.kind !== "steps" && button(WORDS.whistled, () => coach.send({ type: "whistle" }), "quiet");
+  const whistled = diary.cookerOn && state.kind !== "steps" && button(WORDS.whistled, () => coach.send({ type: "whistle" }), "quiet");
   const spoken = both(caption(), "h2");
 
   switch (state.screen) {
@@ -373,8 +395,10 @@ function screen(state: State): Child[] {
         button(KINDS[kind], () => coach.send({ type: "choose", kind }), `kind ${kind}`),
       );
       const speak = coach.doing.what === "nothing" && button(WORDS.speak, () => coach.send({ type: "open" }), "quiet");
-      const cooker = phone?.hears && both(WORDS.waitingForWhistle, "p");
-      return [both(caption(), "h2"), h("div", { class: "choices" }, ...kinds), cooker, status(), speak];
+      // With no microphone there is nothing to switch.
+      const cooker = phone?.hears && cookerSwitch();
+      const line = cooker && diary.cookerOn && both(WORDS.waitingForWhistle, "p");
+      return [both(caption(), "h2"), h("div", { class: "choices" }, ...kinds), cooker, line, status(), speak];
     }
     case "asking":
       return [
@@ -405,8 +429,11 @@ function screen(state: State): Child[] {
       return [kolam(state), both(WORDS.rest, "h2"), h("div", { class: "clock" }), stop];
     case "paused":
       return [spoken, status(), ...reply("ready"), stop];
-    case "ended":
-      return [state.sets.length > 0 && kolam(state), spoken, button(WORDS.again, leaveSession, "main")];
+    case "ended": {
+      const minutes = diary.minutesToShow(state.end);
+      const today = minutes > 0 && h("p", { class: "today" }, both(todayMinutes(minutes)));
+      return [state.sets.length > 0 && kolam(state), spoken, today, button(WORDS.again, leaveSession, "main")];
+    }
   }
 }
 
@@ -443,7 +470,7 @@ function render(): void {
   const live = voices ? Boolean(voices.recording?.since) : doing.what === "listening" && !thinking;
   document.body.classList.toggle("live", live);
   announceStatus();
-  const now = JSON.stringify([!phone, state, doing, thinking, coach.voiceWorks, voices]);
+  const now = JSON.stringify([!phone, phone?.hears, diary.cookerOn, state, doing, thinking, coach.voiceWorks, voices]);
   if (now === shown) return;
   shown = now;
 
@@ -495,6 +522,7 @@ async function open(): Promise<void> {
   const opened = new Phone(() => {
     if (coach.state.kind !== "steps" || coach.state.screen === "home") coach.send({ type: "whistle" });
   });
+  opened.listensForCooker = diary.cookerOn;
   phone = opened;
   render();
   await opened.open();
