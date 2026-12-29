@@ -15,7 +15,7 @@ interface Move {
   scene?: string;
 }
 
-const WALL = '<path class="scene" d="M172 24V226"/>';
+const WALL = '<path class="scene" d="M172 40V228"/>';
 const CHAIR = '<path class="scene" d="M42 118V226M42 178H88V226"/>';
 
 const march = (lift: number, raised: "left" | "right"): Pose => {
@@ -74,25 +74,26 @@ const path = (points: Point[]) => "M" + points.map((point) => point.map((value) 
 /** Draws the move into the element. Call the result to stop it. */
 export function showMove(element: Element, name: string): () => void {
   const { from, to, seconds, scene = "" } = FIGURES[name];
-  element.innerHTML = `<svg viewBox="20 16 170 220" aria-hidden="true">${scene}<g class="person"><path class="limbs"/><path class="body"/><circle class="bun" r="8"/><circle class="head" r="17"/></g></svg>`;
-  const limbs = element.querySelector(".limbs")!;
-  const body = element.querySelector(".body")!;
-  const head = element.querySelector(".head")!;
-  const bun = element.querySelector(".bun")!;
+  element.innerHTML = `<svg viewBox="8 16 184 220" aria-hidden="true">${scene}<path class="skin"/><path class="legs"/><path class="skirt"/><path class="body"/><path class="skin arms"/><path class="sleeves"/><g class="face"><circle class="bun" cx="-18" cy="1" r="9"/><circle class="skin-fill" r="16"/><path class="hair" d="M9 -13A16 16 0 1 0 -9 13C-7 3 -3 -6 9 -13Z"/><circle class="flower" cx="-12" cy="-9" r="3.4"/><circle class="flower" cx="-17" cy="-6" r="3.4"/><circle class="flower" cx="-11" cy="-3" r="3.4"/></g></svg>`;
+  const part = (name: string) => element.querySelector(name)!;
+  const [feet, legs, skirt, body, arms, sleeves, face] = [".skin", ".legs", ".skirt", ".body", ".arms", ".sleeves", ".face"].map(part);
 
   const draw = (share: number) => {
     const at = (a: Point, b: Point) => mix(a, b, share);
     const neck = at(from.neck, to.neck);
     const hip = at(from.hip, to.hip);
-    const reach = (start: Point, a: Point[][], b: Point[][]) =>
-      a.map((limb, i) => path([start, ...limb.map((point, j) => at(point, b[i][j]))])).join("");
-    limbs.setAttribute("d", reach(hip, from.legs, to.legs) + reach(neck, from.arms, to.arms));
-    body.setAttribute("d", path([neck, hip]));
+    const limbs = (a: Point[][], b: Point[][]) => a.map((limb, i) => limb.map((point, j) => at(point, b[i][j])));
+    const [leg, arm] = [limbs(from.legs, to.legs), limbs(from.arms, to.arms)];
+    const shoulder = mix(neck, hip, 0.08);
+    feet.setAttribute("d", leg.map(([, ankle, toe]) => path([ankle, toe])).join(""));
+    legs.setAttribute("d", leg.map(([knee, ankle]) => path([hip, knee, mix(knee, ankle, 0.82)])).join(""));
+    // The long top reaches halfway down the thighs, and moves with them.
+    skirt.setAttribute("d", leg.map(([knee]) => path([hip, mix(hip, knee, 0.5)])).join(""));
+    body.setAttribute("d", path([shoulder, hip]));
+    arms.setAttribute("d", arm.map((points) => path([shoulder, ...points])).join(""));
+    sleeves.setAttribute("d", arm.map(([elbow]) => path([shoulder, mix(shoulder, elbow, 0.6)])).join(""));
     const [x, y] = at(from.head, to.head);
-    head.setAttribute("cx", String(x));
-    head.setAttribute("cy", String(y));
-    bun.setAttribute("cx", String(x - 17));
-    bun.setAttribute("cy", String(y + 3));
+    face.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   };
 
   const started = performance.now();

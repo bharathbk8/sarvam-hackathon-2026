@@ -66,3 +66,9 @@ export function* chunks(sound: Sound, seconds: number, rate = RATE, size = 128):
     yield [chunk, (start + size) / rate];
   }
 }
+
+/** Food dropped into hot oil: loud at once, then dying away. */
+export const splash = (when: number, fade: number): Sound => {
+  const oil = hiss(5000, 4000);
+  return at(when, Infinity, (t) => Math.exp(-(t - when) / fade) * oil(t));
+};

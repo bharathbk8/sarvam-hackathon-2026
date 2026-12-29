@@ -8,12 +8,15 @@ const KEY = "coach-diary";
 const COOKER_KEY = "coach-cooker";
 const FIRST_WEEK_MINUTES = 15;
 const DAILY_MINUTES = 25;
+const WEEK = 7;
 
 interface Page {
   firstDay: string;
   day: string;
   minutes: number;
   moves: string[];
+  /** The latest days she moved. Left out in a diary from before this was kept. */
+  days?: string[];
 }
 
 export class Diary {
@@ -32,13 +35,13 @@ export class Diary {
     return Math.max(0, limit - page.minutes);
   }
 
-  /** Whether to listen for the cooker's whistle. On unless she has switched it off. */
+  /** Whether to listen for the cooker's whistle. Off until she switches it on. */
   get cookerOn(): boolean {
     if (this.cooker === null) {
       try {
-        this.cooker = this.store.getItem(COOKER_KEY) !== "off";
+        this.cooker = this.store.getItem(COOKER_KEY) === "on";
       } catch {
-        this.cooker = true;
+        this.cooker = false;
       }
     }
     return this.cooker;
@@ -61,6 +64,16 @@ export class Diary {
     return Math.floor(this.read().minutes + 1e-6);
   }
 
+  /** The last seven days, today last, and whether she moved on each. */
+  week(): { weekday: number; moved: boolean }[] {
+    const days = this.read().days ?? [];
+    const today = this.now();
+    return Array.from({ length: WEEK }, (_, i) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (WEEK - 1 - i));
+      return { weekday: date.getDay(), moved: days.includes(dayOf(date)) };
+    });
+  }
+
   lastMoves(): string[] {
     return this.read().moves;
   }
@@ -69,6 +82,7 @@ export class Diary {
     if (!setsDone || !setsPlanned) return;
     const page = this.read();
     page.minutes += (safeList.sessions[kind].minutes * setsDone) / setsPlanned;
+    page.days = [...new Set([...(page.days ?? []), page.day])].slice(-WEEK);
     if (moves.length) page.moves = moves;
     this.memory = page;
     try {
@@ -90,6 +104,7 @@ export class Diary {
       const page = JSON.parse(this.store.getItem(KEY) ?? "null");
       const usable =
         page && !Number.isNaN(Date.parse(page.firstDay)) && Number.isFinite(page.minutes) && Array.isArray(page.moves);
+      if (usable && !Array.isArray(page.days)) delete page.days;
       return usable ? page : null;
     } catch {
       return null;
@@ -97,8 +112,11 @@ export class Diary {
   }
 
   private today(): string {
-    const now = this.now();
-    const two = (value: number) => String(value).padStart(2, "0");
-    return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+    return dayOf(this.now());
   }
+}
+
+function dayOf(date: Date): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }

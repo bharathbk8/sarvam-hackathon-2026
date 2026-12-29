@@ -1,9 +1,12 @@
+/* A red-oxide floor with a kolam in white rice flour, as at the door of a Tamil home. */
 :root {
-  --rice: #f3f6f1;
-  --ink: #12302a;
+  --floor: #8a2b1f;
+  --rice: #fff8ec;
+  --ink: #2b130f;
   --leaf: #0d5a4a;
   --turmeric: #f7bc0a;
   --kumkum: #b81f3a;
+  --skin: #8f5636;
   --back: var(--rice);
   --front: var(--ink);
   font-family: "Baloo Thambi 2", "Noto Sans Tamil", system-ui, sans-serif;
@@ -16,7 +19,8 @@
 /* The whole screen changes color, so she can read it from across the kitchen. */
 body { background: var(--back); color: var(--front); transition: background 0.3s; min-height: 100dvh; }
 body[data-screen="moving"] { --back: var(--turmeric); cursor: pointer; }
-body[data-screen="paused"] { --back: var(--kumkum); --front: white; }
+body[data-screen="paused"] { --back: var(--ink); --front: white; }
+body[data-screen="welcome"], body[data-screen="ended"] { --back: var(--floor); --front: var(--rice); }
 body.live { --back: var(--leaf); --front: white; }
 
 #app {
@@ -57,7 +61,7 @@ button {
   width: 100%;
   padding: 0.7rem min(1.2rem, 5.5vw);
   border: 2.5px solid var(--ink);
-  border-radius: 1.1rem;
+  border-radius: 1.4rem;
   background: white;
   color: var(--ink);
   cursor: pointer;
@@ -67,16 +71,12 @@ button:active:not(:disabled) { transform: translateY(2px); }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 4px solid var(--front); outline-offset: 3px; }
 button.main { background: var(--turmeric); }
+body:is([data-screen="welcome"], [data-screen="ended"]) button.main { border-color: var(--turmeric); }
 button.warn { color: var(--kumkum); border-color: var(--kumkum); }
 button.stop { background: var(--ink); color: white; }
 button.quiet { background: transparent; color: inherit; border-color: currentColor; min-height: 3.6rem; font-size: 1.15rem; }
 button.huge { font-size: min(2.2rem, 12vw); min-height: 7rem; text-align: center; }
-button.kind { min-height: 6.2rem; font-size: min(1.7rem, 7.3vw); border-left-width: min(1rem, 4.4vw); }
-button.cooking { border-left-color: var(--kumkum); }
-button.steps { border-left-color: var(--turmeric); }
-button.free { border-left-color: var(--leaf); }
-/* On the green screen a pale edge keeps the green bar apart from the background. */
-body.live button.free { box-shadow: -4px 0 0 var(--front); }
+button.kind { min-height: 6.2rem; font-size: min(1.5rem, 6vw); }
 
 .choices { display: grid; gap: 0.7rem; }
 /* On or off shows in the knob's place and fill and in the word under it, not by colour alone. */
@@ -121,25 +121,88 @@ body[data-screen="moving"] .row button { text-align: center; padding-inline: 0.6
   height: min(1.6rem, 7vw);
   border-radius: 50%;
   background: var(--turmeric);
-  animation: pulse 1s infinite alternate;
+  margin-left: 0.4rem;
+  animation: pulse 1.2s infinite ease-out;
 }
-@keyframes pulse { to { transform: scale(0.55); } }
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgb(247 188 10 / 0.55); } to { box-shadow: 0 0 0 0.8rem rgb(247 188 10 / 0); } }
 
-.clock { font-size: clamp(min(4.5rem, 24vw), 24vw, 7rem); white-space: nowrap; font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; min-height: 0.9em; }
+.clock { font-size: clamp(min(4.5rem, 24vw), 28vw, 8rem); white-space: nowrap; font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; min-height: 0.9em; }
 
-/* The figure takes whatever room the words leave. */
-.figure { position: relative; flex: 1 0 min(10rem, 24dvh); max-height: 21rem; }
-.figure svg { position: absolute; width: 100%; height: 100%; }
-.figure path { fill: none; stroke: var(--ink); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
-.figure .body { stroke: var(--kumkum); stroke-width: 25; }
-.figure .scene { stroke: white; stroke-width: 7; }
-.figure circle { fill: var(--ink); }
+/* The ring and the woman inside it take whatever room the words leave. */
+.stage { position: relative; flex: 1 0 min(13rem, 30dvh); max-height: 25rem; }
+.ring, .figure { position: absolute; inset: 0; }
+.figure { inset: 18%; }
+.ring svg, .figure svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring path { fill: none; stroke: var(--floor); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ring circle { fill: var(--floor); }
+.ring .disc { fill: var(--rice); }
+.figure path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.figure .scene { stroke: var(--floor); stroke-width: 7; }
+.figure .skin { stroke: var(--skin); stroke-width: 10; }
+.figure .legs { stroke: var(--leaf); stroke-width: 14; }
+.figure .skirt { stroke: var(--kumkum); stroke-width: 26; }
+.figure .body { stroke: var(--kumkum); stroke-width: 28; }
+.figure .sleeves { stroke: #96152d; stroke-width: 13; }
+.figure .skin-fill { fill: var(--skin); }
+.figure .hair { fill: var(--ink); }
+.figure .bun { fill: var(--ink); }
+.figure .flower { fill: white; }
+
+/* A whole kolam. The lines draw themselves one after another, once. */
+.floor { display: block; width: min(72vw, 19rem, 36dvh); margin: 0 auto; }
+.floor svg { display: block; width: 100%; }
+.floor path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 2; animation: draw 1.6s calc(var(--turn) * 0.28s - var(--since, 0s)) ease-in-out backwards; }
+.floor circle { fill: var(--turmeric); }
+@keyframes draw { from { stroke-dashoffset: 1; } }
 
 .kolam svg { display: block; width: 100%; max-height: 4.5rem; }
 .kolam path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
-.kolam .faint { opacity: 0.2; }
-.kolam .drawn { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.25s linear; }
 .kolam circle { fill: currentColor; }
+.faint { opacity: 0.2; }
+.drawn { stroke-dasharray: 1 2; stroke-dashoffset: 1; transition: stroke-dashoffset 0.25s linear; }
+
+/* The first screen and the ending. */
+[data-screen="welcome"] header, [data-screen="ended"] #app { text-align: center; }
+[data-screen="moving"] #app { text-align: center; }
+[data-screen="welcome"] header .both > *, .how { text-wrap: balance; }
+[data-screen="welcome"] h1 { margin-top: 0.6rem; }
+[data-screen="welcome"] header p { margin-top: 0.8rem; }
+[data-screen="welcome"] #app { padding-bottom: 0; }
+[data-screen="welcome"] footer {
+  /* A sheet of paper across the full width of the screen. */
+  margin-top: 0.6rem;
+  padding: 1.4rem 0 max(1.6rem, env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--rice);
+  color: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--rice);
+  clip-path: inset(0 -100vmax);
+}
+[data-screen="ended"] .today { font-size: 1.5rem; color: var(--turmeric); }
+[data-screen="ended"] button { text-align: center; }
+
+/* Each family message is a card of its own. */
+.message { background: white; border-radius: 1.4rem; padding: 1.1rem min(1rem, 4vw); box-shadow: 0 0 0 2.5px var(--floor); }
+
+/* The last seven days, today last. */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.2rem; }
+.week > span { display: grid; justify-items: center; line-height: 1.15; font-size: min(1.05rem, 5vw); font-weight: 700; }
+.week small { font-size: min(0.85rem, 3.8vw); font-weight: 500; }
+.day { width: 100%; max-width: 3rem; }
+.day svg { display: block; width: 100%; }
+.day path { fill: none; stroke: currentColor; stroke-width: 4; }
+.day circle { fill: var(--turmeric); }
+[data-screen="ended"] .floor { width: min(60vw, 16rem, 28dvh); }
+.share-note { font-weight: 700; }
+
+.with-icon { display: flex; align-items: center; gap: min(1rem, 4vw); }
+.with-icon > .both { min-width: 0; }
+.icon { flex: none; display: grid; place-items: center; width: min(3.6rem, 15vw); aspect-ratio: 1; border-radius: 50%; background: var(--floor); color: var(--rice); }
+.icon svg { width: 66%; }
+.icon path, .icon circle { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.icon.steps { background: var(--turmeric); color: var(--ink); }
+.icon.free { background: var(--leaf); }
+.icon.family { width: 2.6rem; background: var(--turmeric); color: var(--ink); }
 
 /* Short phones: Stop stays on screen under the longest list of replies. */
 @media (max-height: 700px) {
@@ -153,15 +216,26 @@ body[data-screen="moving"] .row button { text-align: center; padding-inline: 0.6
 
 /* Short phones: the three choices and the cooker switch stay on the first screen, and moving fits. */
 @media (max-height: 700px) {
+  body[data-screen="ended"] #app { gap: 0.6rem; padding-block: 0.75rem; }
+  body[data-screen="ended"] .floor { width: min(45vw, 22dvh); }
+  body[data-screen="ended"] h2 { font-size: min(1.45rem, 8.5vw); }
+  body[data-screen="ended"] .today { font-size: 1.2rem; }
+  body[data-screen="ended"] button { min-height: 3.6rem; font-size: 1.25rem; padding-block: 0.3rem; }
+  body[data-screen="welcome"] .floor { width: min(60vw, 24dvh); }
+  body[data-screen="welcome"] #app { gap: 0.7rem; padding-top: 0.8rem; }
+  body[data-screen="welcome"] h1 { margin-top: 0; font-size: min(2.6rem, 14vw); }
+  body[data-screen="welcome"] h1 > small { margin-top: 0; }
+  body[data-screen="welcome"] header p { margin-top: 0.4rem; font-size: min(1.1rem, 8.5vw); }
+  body[data-screen="welcome"] button.huge { min-height: 5.4rem; }
+  body[data-screen="home"] .icon { width: min(3rem, 13vw); }
   body[data-screen="home"] #app { gap: 0.6rem; padding-block: 0.75rem; }
   body[data-screen="home"] h2 { font-size: min(1.45rem, 8.5vw); }
   body[data-screen="home"] .choices { gap: 0.5rem; }
-  body[data-screen="home"] button.kind { min-height: 4.8rem; font-size: min(1.5rem, 7.3vw); padding-block: 0.4rem; }
+  body[data-screen="home"] button.kind { min-height: 4.8rem; font-size: min(1.3rem, 6vw); padding-block: 0.4rem; }
   body[data-screen="home"] .status { min-height: 2rem; }
   body[data-screen="moving"] #app { gap: 0.5rem; padding-block: 0.75rem; }
   body[data-screen="moving"] h2 { font-size: min(1.45rem, 8.5vw); }
   body[data-screen="moving"] .how { margin-top: -0.3rem; }
-  body[data-screen="moving"] .kolam svg { max-height: 2.75rem; }
   body[data-screen="moving"] .clock { font-size: 4.5rem; }
 }
 
