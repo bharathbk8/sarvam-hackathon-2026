@@ -1,6 +1,6 @@
 // The words on the screen: Tamil first, with English below.
 
-import type { FamilyLine, Kind, Meaning, Question } from "./engine";
+import type { FamilyLine, Kind, Meaning, Question, Soreness } from "./engine";
 
 export type Words = [tamil: string, english: string];
 
@@ -93,6 +93,11 @@ export const MOVES: Record<string, Words> = {
   easy_steps: ["நின்ற இடத்தில் நடை", "Steps on the spot"],
   side_steps: ["பக்கவாட்டு அடிகள்", "Side steps"],
   slow_steps: ["மெதுவான நடை", "Slow steps"],
+};
+
+export const LEFT_OUT: Record<Soreness, Words> = {
+  sore_knee: ["இன்று முழங்கால் அசைவுகள் இல்லை", "Knee moves left out today"],
+  sore_shoulder: ["இன்று தோள் அசைவுகள் இல்லை", "Shoulder moves left out today"],
 };
 
 type Reply = [meaning: Meaning, words: Words, tone?: "main" | "warn"];

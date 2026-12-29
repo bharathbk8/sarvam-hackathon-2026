@@ -34,8 +34,8 @@ export interface State {
   end?: End;
   /** A question the whistle cut off. It is asked again before anything else. */
   pending?: Question;
-  /** She was called back after the long wait, so an unclear answer does not end things at once. */
-  patient?: boolean;
+  /** The sore spot, when moves were left out because of it. */
+  leftOut?: Soreness;
   /** The page is out of sight. */
   away?: boolean;
   /** A set was cut short by that, so she is asked if she is ready when she returns. */
@@ -159,11 +159,11 @@ function whistle(state: State, minutesLeft: number): Step {
 }
 
 function timer(state: State, name: TimerName): Step {
-  if (name === "wait" && state.screen === "waiting") return ask({ ...state, patient: true }, "hurts", "steps_time");
+  if (name === "wait" && state.screen === "waiting") return ask(state, "hurts", "steps_time");
   if (name === "rest" && state.screen === "resting") return move(state);
   if (name === "stove" && state.screen === "paused") return ask(state, "ready");
   if (name === "give_up" && state.screen === "paused") return finish(state, "stopped");
-  if (name === "give_up" && state.screen === "asking" && state.patient) return finish(state, "unclear");
+  if (name === "give_up" && state.screen === "asking" && state.askedAgain) return finish(state, "unclear");
   if (name === "set" && state.screen === "moving") {
     const after = { ...state, setsDone: state.setsDone + 1 };
     return after.setsDone === after.sets.length ? finish(after, "finished") : ask(after, "set_end");
@@ -219,8 +219,10 @@ function heard(state: State, event: Extract<Event, { type: "heard" }>, minutesLe
 }
 
 function plan(state: State, soreness: Soreness | null, said: string): Step {
+  const avoided = soreness ? safeList.avoid[soreness] : [];
+  const removes = safeList.sessions[state.kind!].moves.some((move) => avoided.includes(move));
   return {
-    state: { ...state, screen: "planning", question: undefined, patient: false },
+    state: { ...state, screen: "planning", question: undefined, leftOut: removes ? soreness! : undefined },
     effects: [say(soreness ? "go_gentle" : "lets_go"), { do: "plan", kind: state.kind!, soreness, said }],
   };
 }
@@ -235,10 +237,7 @@ function unclear(state: State): Step {
     };
   }
   // She may be away from the phone, so the question and its buttons stay for a while.
-  if (question === "ready" || state.patient) {
-    return { state, effects: [{ do: "timer", name: "give_up", seconds: GIVE_UP_SECONDS }] };
-  }
-  return finish(state, "unclear");
+  return { state, effects: [{ do: "timer", name: "give_up", seconds: GIVE_UP_SECONDS }] };
 }
 
 const stayHome = (state: State): Step => ({ state: { ...state, question: undefined }, effects: [] });

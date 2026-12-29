@@ -29,6 +29,7 @@ const has = (effects: Effect[], name: Effect["do"]) => effects.some((effect) => 
 const COOKING: Event[] = [{ type: "choose", kind: "cooking" }];
 const PLANNED: Event[] = [...COOKING, heard("hurts", "fine"), { type: "planned", sets: SETS }];
 const SET_OVER: Event[] = [...PLANNED, { type: "timer", name: "set" }];
+const GIVE_UP: Event = { type: "timer", name: "give_up" };
 
 describe("starting", () => {
   test("opening the page asks what she is doing and listens", () => {
@@ -111,7 +112,7 @@ describe("family messages", () => {
     ["dizzy", [...SET_OVER, heard("set_end", "dizzy")]],
     ["stopped", [...PLANNED, { type: "stop" }]],
     ["stopped", [...SET_OVER, heard("set_end", "stop")]],
-    ["unclear", [...SET_OVER, heard("set_end", "unclear"), heard("set_end", "unclear")]],
+    ["unclear", [...SET_OVER, heard("set_end", "unclear"), heard("set_end", "unclear"), GIVE_UP]],
     ["limit", [{ type: "choose", kind: "cooking" }]],
   ] as [string, Event[]][])("there is never a well done after %s", (end, events) => {
     const { state, effects } = play(events, end === "limit" ? 0 : 15);
@@ -198,10 +199,9 @@ describe("moving", () => {
     expect(state.screen).toBe("ended");
   });
 
-  test("an unclear answer is asked once more, then the session stops", () => {
+  test("an unclear answer is asked once more", () => {
     const again = play([...SET_OVER, heard("set_end", "unclear")]);
     expect(said(again.effects)).toEqual(["ask_again", "ask_set_end"]);
-    expect(play([heard("set_end", "unclear")], 15, again.state).state.end).toBe("unclear");
   });
 
   test("each new question gets its own second chance", () => {
@@ -356,14 +356,91 @@ describe("after the fifteen minute wait", () => {
     expect(play([heard("hurts", "fine")], 15, play(CALLED).state).state.screen).toBe("planning");
   });
 
-  test("later questions end after two unclear answers, as usual", () => {
-    const set = play([heard("hurts", "fine"), { type: "planned", sets: SETS }, { type: "timer", name: "set" }], 15, play(CALLED).state);
-    const { state } = play([heard("set_end", "unclear"), heard("set_end", "unclear")], 15, set.state);
-    expect(state.end).toBe("unclear");
+});
+
+describe("a question nobody answers clearly", () => {
+  const twice = (question: NonNullable<State["question"]>): Event[] => [heard(question, "unclear"), heard(question, "unclear")];
+  const CASES: [string, NonNullable<State["question"]>, Event[]][] = [
+    ["about pain before cooking", "hurts", COOKING],
+    ["about pain before free time", "hurts", [{ type: "choose", kind: "free" }]],
+    ["about pain before a walk", "hurts", [{ type: "choose", kind: "steps" }, heard("steps_when", "now")]],
+    ["about when to walk", "steps_when", [{ type: "choose", kind: "steps" }]],
+    ["after a set", "set_end", SET_OVER],
+  ];
+
+  test.each(CASES)("%s stays on screen for five minutes, and nothing is said or started", (_, question, events) => {
+    const { state, effects } = play([...events, ...twice(question)]);
+    expect(state).toMatchObject({ screen: "asking", question });
+    expect(state.end).toBeUndefined();
+    expect(effects).toEqual([{ do: "timer", name: "give_up", seconds: 300 }]);
   });
 
-  test("without the wait, a second unclear answer about pain ends at once", () => {
-    expect(play([...COOKING, heard("hurts", "unclear"), heard("hurts", "unclear")]).state.end).toBe("unclear");
+  test.each(CASES)("%s ends the session once the five minutes are over", (_, question, events) => {
+    const { state, effects } = play([...events, ...twice(question), GIVE_UP]);
+    expect(state.end).toBe("unclear");
+    expect(said(effects)).toEqual(["end_unclear"]);
+    expect(has(effects, "move")).toBe(false);
+  });
+
+  test("a button still answers it, and only then does a move start", () => {
+    const held = play([...SET_OVER, ...twice("set_end")]).state;
+    expect(said(play([heard("set_end", "done")], 15, held).effects)).toEqual(["move_wall_push_ups"]);
+    const before = play([...COOKING, ...twice("hurts")]).state;
+    expect(play([heard("hurts", "fine")], 15, before).state.screen).toBe("planning");
+  });
+
+  test.each(["pain", "dizzy"] as const)("a %s answer given late ends the session", (meaning) => {
+    for (const [question, events] of [["hurts", COOKING], ["set_end", SET_OVER]] as const) {
+      const { state, effects } = play([...events, ...twice(question), heard(question, meaning)]);
+      expect(state.end).toBe(meaning);
+      expect(has(effects, "move")).toBe(false);
+      expect(has(effects, "plan")).toBe(false);
+    }
+  });
+
+  test("a whistle while it is held asks it again afterwards", () => {
+    const { effects } = play([...SET_OVER, ...twice("set_end"), ...WHISTLED]);
+    expect(said(effects)).toEqual(["ask_set_end"]);
+    expect(has(effects, "move")).toBe(false);
+  });
+
+  test("an old five minute timer does not end a question asked afresh", () => {
+    const asked = play([...SET_OVER, ...twice("set_end"), ...WHISTLED]).state;
+    expect(next(asked, GIVE_UP, 15)).toEqual({ state: asked });
+  });
+});
+
+describe("a sore spot", () => {
+  test.each([
+    ["cooking", "sore_knee"],
+    ["cooking", "sore_shoulder"],
+    ["free", "sore_knee"],
+    ["free", "sore_shoulder"],
+    ["steps", "sore_knee"],
+  ] as const)("in a %s session, %s is remembered because moves are left out", (kind, sore) => {
+    const start: Event[] = [{ type: "choose", kind }];
+    if (kind === "steps") start.push(heard("steps_when", "now"));
+    expect(play([...start, heard("hurts", sore)]).state.leftOut).toBe(sore);
+  });
+
+  test("nothing is noted when no move is left out", () => {
+    const walk: Event[] = [{ type: "choose", kind: "steps" }, heard("steps_when", "now")];
+    expect(play([...walk, heard("hurts", "sore_shoulder")]).state.leftOut).toBeUndefined();
+    expect(play([...COOKING, heard("hurts", "fine")]).state.leftOut).toBeUndefined();
+  });
+
+  test("it is remembered through every set, a rest and a whistle, until a new session", () => {
+    const events: Event[] = [...COOKING, heard("hurts", "sore_knee"), { type: "planned", sets: SETS }];
+    const second = play([
+      ...events,
+      ...WHISTLED,
+      { type: "timer", name: "set" },
+      heard("set_end", "tired"),
+      { type: "timer", name: "rest" },
+    ]).state;
+    expect(second).toMatchObject({ screen: "moving", leftOut: "sore_knee" });
+    const after = play([{ type: "stop" }, { type: "choose", kind: "cooking" }], 15, second).state;
+    expect(after.leftOut).toBeUndefined();
   });
 });
 

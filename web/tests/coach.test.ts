@@ -228,3 +228,44 @@ test("leaving cancels everything, and a new session can start, again and again",
     expect(coach.doing.what).toBe("nothing");
   }
 });
+
+/** Answers are never clear, and each wait ends only when the test says so. */
+function unheard() {
+  const waits: { seconds: number; signal: AbortSignal; over: () => Promise<unknown> }[] = [];
+  const session = setup({
+    listen: vi.fn(async () => ({ meaning: "unclear" as const, text: "" })),
+    wait: vi.fn((seconds: number, signal: AbortSignal) => new Promise<void>((resolve) => {
+      waits.push({ seconds, signal, over: () => (resolve(), settle()) });
+    })),
+  });
+  return { ...session, waits };
+}
+
+test("two unclear answers about pain leave the question there, and after five minutes the session ends", async () => {
+  const { coach, tools, spoken, waits } = unheard();
+  coach.send({ type: "choose", kind: "cooking" });
+  await settle();
+
+  expect(coach.state).toMatchObject({ screen: "asking", question: "hurts" });
+  expect(spoken).not.toContain("end_unclear");
+  expect(waits.map((wait) => wait.seconds)).toEqual([300]);
+
+  await waits[0].over();
+  expect(coach.state.end).toBe("unclear");
+  expect(spoken.at(-1)).toBe("end_unclear");
+  expect(tools.move).not.toHaveBeenCalled();
+  expect(tools.finished).toHaveBeenCalledTimes(1);
+});
+
+test("a button answer while the question is held cancels the five minutes", async () => {
+  const { coach, tools, waits } = unheard();
+  coach.send({ type: "choose", kind: "cooking" });
+  await settle();
+  coach.send({ type: "heard", question: "hurts", meaning: "fine", text: "" });
+  await settle();
+
+  expect(waits[0].signal.aborted).toBe(true);
+  await waits[0].over();
+  expect(coach.state.end).not.toBe("unclear");
+  expect(tools.move).toHaveBeenCalledTimes(1);
+});

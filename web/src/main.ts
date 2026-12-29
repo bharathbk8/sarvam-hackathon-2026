@@ -13,7 +13,7 @@ import { Family, type Found } from "./family";
 import { showMove } from "./figures";
 import { linked } from "./signals";
 import { TapGuard } from "./taps";
-import { FAMILY, KINDS, MESSAGES, MOVES, REPLIES, todayMinutes, WORDS, type Words } from "./words";
+import { FAMILY, KINDS, LEFT_OUT, MESSAGES, MOVES, REPLIES, todayMinutes, WORDS, type Words } from "./words";
 
 const WAKE_PATIENCE = 2; // seconds
 const GET_READY = 1; // seconds, for "speak now" to be read out before recording
@@ -417,14 +417,21 @@ function screen(state: State): Child[] {
         button(WORDS.startNow, () => coach.send({ type: "heard", question: "steps_when", meaning: "now", text: "" }), "main"),
         stop,
       ];
-    case "moving":
+    case "moving": {
+      const { move } = state.sets[state.setsDone];
       return [
         kolam(state),
         h("div", { class: "figure" }),
-        both(MOVES[state.sets[state.setsDone].move], "h2"),
+        both(MOVES[move], "h2"),
+        // What the voice says, for someone in the house who reads English.
+        h("p", { class: "how", lang: "en" }, lines[`move_${move}` as keyof typeof lines].en),
+        state.leftOut && h("p", { class: "left-out" }, both(LEFT_OUT[state.leftOut])),
         h("div", { class: "clock" }),
-        h("div", { class: "row" }, whistled, both(WORDS.tapToStop, "p")),
+        // A tap anywhere stops a set, and the button does the same from a keyboard. It is not marked
+        // urgent: it is new here, and a double tap on the screen before must not press it.
+        h("div", { class: "row" }, whistled, button(WORDS.tapToStop, () => coach.send({ type: "stop" }), "quiet")),
       ];
+    }
     case "resting":
       return [kolam(state), both(WORDS.rest, "h2"), h("div", { class: "clock" }), stop];
     case "paused":
