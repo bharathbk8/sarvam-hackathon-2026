@@ -66,3 +66,70 @@ test("damaged or blocked storage does not break the page", () => {
   other.record("cooking", 6, 6, []);
   expect(other.minutesLeft()).toBe(10);
 });
+
+const blockedStore = {
+  getItem: (): string | null => {
+    throw new Error("blocked");
+  },
+  setItem: () => {
+    throw new Error("blocked");
+  },
+};
+const again = () =>
+  new Diary({ getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => void saved.set(key, value) }, () => now);
+
+test("the cooker is listened for until she switches it off, and the choice is remembered", () => {
+  expect(diary.cookerOn).toBe(true);
+  diary.cookerOn = false;
+  expect(diary.cookerOn).toBe(false);
+  expect(again().cookerOn).toBe(false);
+  again().cookerOn = true;
+  expect(again().cookerOn).toBe(true);
+});
+
+test("a damaged choice reads as on", () => {
+  saved.set("coach-cooker", "maybe");
+  expect(diary.cookerOn).toBe(true);
+});
+
+test("with storage blocked the switch still works, starting from on", () => {
+  const other = new Diary(blockedStore, () => now);
+  expect(other.cookerOn).toBe(true);
+  other.cookerOn = false;
+  expect(other.cookerOn).toBe(false);
+});
+
+test("using the switch does not start the first week or use up minutes", () => {
+  diary.cookerOn = false;
+  now = new Date(2027, 0, 8, 9);
+  expect(again().minutesLeft()).toBe(15);
+});
+
+test.each(["finished", "tired", "stopped"] as const)("today's minutes are shown after a %s session", (end) => {
+  diary.record("cooking", 6, 6, []);
+  diary.record("steps", 6, 6, []);
+  expect(diary.minutesToShow(end)).toBe(15);
+});
+
+test.each(["pain", "dizzy", "unclear", "limit", undefined] as const)("no minutes are shown after %s", (end) => {
+  diary.record("cooking", 6, 6, []);
+  expect(diary.minutesToShow(end)).toBe(0);
+});
+
+test("less than a minute is not shown, and part minutes are rounded down", () => {
+  diary.record("cooking", 1, 6, []);
+  expect(diary.minutesToShow("stopped")).toBe(0);
+  diary.record("cooking", 2, 6, []);
+  expect(diary.minutesToShow("stopped")).toBe(2);
+});
+
+test("six sixths of a session count as the whole of it", () => {
+  for (let set = 0; set < 6; set++) diary.record("cooking", 1, 6, []);
+  expect(diary.minutesToShow("finished")).toBe(5);
+});
+
+test("yesterday's minutes are not shown", () => {
+  diary.record("cooking", 6, 6, []);
+  now = new Date(2026, 11, 29, 9);
+  expect(diary.minutesToShow("stopped")).toBe(0);
+});

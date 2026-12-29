@@ -6,7 +6,25 @@ A voice coach that helps a mother look after her health in the small gaps of her
 
 **Try it:** https://five-minutes-coach.onrender.com
 
-**Status:** Day 3. The first version is live. It has been tested with computer-made Tamil voices, not yet with a real person or in a real kitchen. "Five minutes" is a working name.
+<p>
+  <img src="pictures/welcome.png" width="190" alt="The first screen, with a big Start button in Tamil and English">
+  <img src="pictures/moving.png" width="190" alt="A drawn figure doing wall push-ups during a set">
+  <img src="pictures/family.png" width="190" alt="The Family voice screen, with a greeting and a well done saved">
+  <img src="pictures/ended.png" width="190" alt="The ending screen, showing five minutes done today">
+</p>
+
+**Status:** Tested with computer-made Tamil voices, not yet with a real person or in a real kitchen.
+
+## Try it in two minutes
+
+You do not need Tamil or a pressure cooker. Every screen also shows English, and every answer has a button.
+
+1. Open the link on a phone and tap **Start**. The free server can take up to a minute to wake up. Allow the microphone.
+2. Say "சமையல் நடக்கிறது" (samaiyal nadakkiradhu, "food is cooking"), or tap **Food is cooking**.
+3. It asks if anything hurts. Tap **My knee**. The knee moves are left out, and the next screen says so.
+4. Follow the first move. The coach speaks and counts.
+5. When it asks how that was, tap **It whistled**. It sends you to the stove and waits until you are ready.
+6. Tap **Ready**. It asks how the move was again, because a whistle never skips a question. Tap **Done**, then tap anywhere during the next move to stop.
 
 ## What it does
 
@@ -16,20 +34,35 @@ A voice coach that helps a mother look after her health in the small gaps of her
 | She has eaten | "I have eaten" | 10 minutes of steps on the spot, now or in 15 minutes |
 | She is free | "I am free" | The same strength moves, plus one with a chair |
 
-The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job.
+The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job. If it whistles while the coach is waiting for an answer, the same question is asked again after she says she is ready, before any move.
+
+No pressure cooker? Turn off **Listen for the cooker whistle** on the screen where she picks a session. The phone then checks no sound for a whistle, the **It whistled** button is hidden, and the session runs on time alone. The switch is on at first, and the phone remembers her choice.
+
+When a session is finished, stopped, or ended because she is tired, the screen shows how many minutes she has done today.
+
+## A voice from home
+
+A son or daughter can record a short greeting and a "well done" on her phone. Tap **Family voice** on the first screen. Each message can be up to 10 seconds long, and can be played, recorded again or deleted. A message that was deleted or replaced can be brought back with one button until she leaves that screen. A recording that sounds like the cooker's whistle is not saved, so it cannot set the phone off. If the page is hidden while recording, that recording is thrown away.
+
+The greeting plays when a session starts, before the first question. The well done plays after the coach's closing line, when she finishes a session or ends it because she is tired. It never plays after pain, dizziness or any other stop. With no recording, the coach goes on as usual.
+
+We have tested this with stand-ins for the microphone, not yet with a family member's voice on a real phone. The same is true of what happens when the page is hidden, when an iPhone is on silent, and when a screen reader is in use.
 
 ## How it hears the whistle
 
 The phone does this by itself, with no AI and no internet. It looks for a high sound that starts suddenly and stays on for more than a second. It compares each moment with the sound just before, so a steady fan is cancelled out.
 
-We have tested it only with made-up sounds and speech recordings, not yet with a real cooker. A tap turned on close by, or food dropped into hot oil, may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
+We have tested it only with made-up sounds, and with Tamil, Hindi and English speech made by a computer, not yet with a real cooker. It heard 457 of 576 made-up whistles over a fan, frying and talking. Most of the ones it missed were quiet. A tap turned on close by, food dropped into hot oil, or a phone ringing may fool it. To check your own recording, see [check-whistle.ts](web/tools/check-whistle.ts).
 
 ## Safety
 
 - It asks about pain before every session. A sore knee or shoulder removes the moves that strain it.
 - During a session, any pain or dizziness ends it.
+- A whistle never skips a question. If it cuts one off, that question is asked again before any move.
+- If the page is hidden during a set, the set does not count. The coach asks if she is ready when she comes back.
+- For half a second after the screen changes, taps do nothing, so a double tap cannot press the next button. A Stop, pain or dizzy button that was already there is never held back.
 - Moves come only from [our own list](shared/moves.json). The AI picks the order and cannot add a move.
-- An unclear answer is asked once more. Then the session stops, or stays paused if the cooker whistled.
+- An unclear answer is asked once more. Then the question stays on screen with its buttons for five more minutes, and the session stops if nobody answers. No move starts without an answer.
 - The daily limit is 15 minutes in the first week and 25 after that. This is our own choice, not medical advice.
 - It is not a cooker alarm or a medical device. Anyone who takes insulin or diabetes tablets should ask their doctor first.
 
@@ -46,7 +79,11 @@ If Sarvam or the internet is not available, the session goes on with the saved v
 
 ## Privacy
 
-The phone listens for the whistle by itself, and that sound never leaves it. Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. We do not save it. Her minutes and last moves stay on her phone.
+During a session the microphone stays on, for her answers and, unless she has switched it off, the cooker's whistle. Apart from her answers, its sound never leaves the phone. After a session, **Back to the start** turns the microphone off.
+
+Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. In strength sessions, what she said about pain and the names of her last moves also go to Sarvam, to choose the order of the moves. We do not save any of this. Her minutes, last moves and cooker choice are stored on her phone.
+
+Family messages are kept only in that browser, on that phone. They are never sent to our server, to Sarvam or anywhere else. On the Family voice screen, the microphone is on only while a message is being recorded. A deleted or replaced message is held in memory until she leaves that screen, so that it can be brought back. Anyone using the same browser can play or delete them. Clearing the browser's data removes them, and some browsers clear it by themselves after a while, so do not keep the only copy of anything there.
 
 ## Set up
 
@@ -73,7 +110,7 @@ Open http://127.0.0.1:8000 and allow the microphone. On a phone, the microphone 
 
 ## Credits
 
-Sarvam has no spending limit per key, so the server keeps its own count. It stops calling Sarvam after 25 credits in a day or 100 in total, and the app goes on with buttons. Change the limits with `CREDIT_LIMIT_DAILY` and `CREDIT_LIMIT_TOTAL`. The count is an estimate from Sarvam's prices, kept in `data/spend.json`.
+Sarvam has no spending limit per key, so the server keeps its own count. It stops calling Sarvam after 25 credits in a day or 100 in total, and the app goes on with buttons. The live app stops at 75 in total, set in `render.yaml`. Change the limits with `CREDIT_LIMIT_DAILY` and `CREDIT_LIMIT_TOTAL`. The count is an estimate from Sarvam's prices, kept in `data/spend.json`.
 
 ## Put it online
 

@@ -31,6 +31,21 @@ test("hears a whistle over food frying", () => {
   expect(times(mix([0.3, whistle(5, 9)], [0.03, sizzle(-30)]), 12)).toHaveLength(1);
 });
 
+test("hears a whistle over loud frying", () => {
+  expect(times(mix([0.3, whistle(5, 9)], [0.09, sizzle(-30)]), 12)).toHaveLength(1);
+});
+
+test("hears a low whistle", () => {
+  expect(times(mix([0.2, whistle(3, 7, 1500)], [0.03, fan()]), 10)).toHaveLength(1);
+});
+
+test("hears a whistle after the cooker has hissed for a while", () => {
+  const heard = times(mix([0.3, whistle(12, 16)], [0.12, sizzle(-15)], [0.03, fan()]), 18);
+
+  expect(heard).toHaveLength(1);
+  expect(heard[0]).toBeGreaterThan(12);
+});
+
 test("works at the other common microphone rate", () => {
   expect(times(mix([0.2, whistle(3, 7)], [0.03, fan()]), 10, 44100)).toHaveLength(1);
 });

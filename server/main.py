@@ -9,7 +9,7 @@ from sarvamai import SarvamAI
 from server.app import create_app
 from server.awake import start
 from server.budget import Budget
-from server.limiter import Limiter
+from server.limiter import Limiter, SharedLimiter
 
 ROOT = Path(__file__).parent.parent
 
@@ -22,7 +22,12 @@ app = create_app(
         total=float(os.getenv("CREDIT_LIMIT_TOTAL", "100")),
         daily=float(os.getenv("CREDIT_LIMIT_DAILY", "25")),
     ),
-    limiters=[Limiter(limit=20, seconds=60), Limiter(limit=300, seconds=86400)],
+    # The shared one comes last, so a visitor over their own limit uses none of it.
+    limiters=[
+        Limiter(limit=20, seconds=60),
+        Limiter(limit=120, seconds=86400),
+        SharedLimiter(limit=60, seconds=60),
+    ],
     web=ROOT / "web" / "dist",
 )
 

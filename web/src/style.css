@@ -23,21 +23,27 @@ body.live { --back: var(--leaf); --front: white; }
   min-height: 100dvh;
   max-width: 30rem;
   margin: 0 auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  padding: max(1.25rem, env(safe-area-inset-top)) min(1.25rem, 6.4vw) max(1.25rem, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 1.1rem;
+  /* With large text a long word breaks, so that it never pushes the page sideways. */
+  overflow-wrap: anywhere;
 }
+#app > *, .choices > *, .message > * { min-width: 0; }
+.choices, .message { grid-template-columns: minmax(0, 1fr); }
 
 .both { display: block; }
 .both > span, .both > small { display: block; }
 .both > small { font-size: max(0.95rem, 0.6em); font-weight: 500; opacity: 0.8; line-height: 1.3; }
+/* Where the Tamil is held back to fit, the English under it stays the smaller of the two. */
+button.kind small, button.switch > .both > small, .status small { font-size: min(max(0.95rem, 0.6em), 0.92em); }
 
-h1 { font-size: clamp(2.9rem, 14vw, 4rem); font-weight: 700; line-height: 1.12; }
+h1 { font-size: clamp(min(2.9rem, 15vw), 14vw, 4rem); font-weight: 700; line-height: 1.12; }
 h1.both > small { font-size: 1.25rem; margin-top: 0.4rem; }
-h2 { font-size: clamp(1.6rem, 7vw, 2.1rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
-header p { font-size: 1.25rem; margin-top: 1.25rem; }
+h2 { font-size: clamp(min(1.6rem, 8.5vw), 7vw, 2.1rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+header p { font-size: min(1.25rem, 8.5vw); margin-top: 1.25rem; }
 footer { display: grid; gap: 0.7rem; font-size: 1rem; border-top: 2px solid currentColor; padding-top: 1rem; }
 footer .both > small { font-size: 0.9rem; }
 
@@ -49,7 +55,7 @@ button {
   text-align: left;
   min-height: 4.4rem;
   width: 100%;
-  padding: 0.7rem 1.2rem;
+  padding: 0.7rem min(1.2rem, 5.5vw);
   border: 2.5px solid var(--ink);
   border-radius: 1.1rem;
   background: white;
@@ -57,38 +63,73 @@ button {
   cursor: pointer;
   touch-action: manipulation;
 }
-button:active { transform: translateY(2px); }
+button:active:not(:disabled) { transform: translateY(2px); }
+button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 4px solid var(--front); outline-offset: 3px; }
 button.main { background: var(--turmeric); }
 button.warn { color: var(--kumkum); border-color: var(--kumkum); }
 button.stop { background: var(--ink); color: white; }
 button.quiet { background: transparent; color: inherit; border-color: currentColor; min-height: 3.6rem; font-size: 1.15rem; }
-button.huge { font-size: 2.2rem; min-height: 7rem; text-align: center; }
-button.kind { min-height: 6.2rem; font-size: 1.7rem; border-left-width: 1rem; }
+button.huge { font-size: min(2.2rem, 12vw); min-height: 7rem; text-align: center; }
+button.kind { min-height: 6.2rem; font-size: min(1.7rem, 7.3vw); border-left-width: min(1rem, 4.4vw); }
 button.cooking { border-left-color: var(--kumkum); }
 button.steps { border-left-color: var(--turmeric); }
 button.free { border-left-color: var(--leaf); }
+/* On the green screen a pale edge keeps the green bar apart from the background. */
+body.live button.free { box-shadow: -4px 0 0 var(--front); }
 
 .choices { display: grid; gap: 0.7rem; }
-.row { display: flex; gap: 0.7rem; align-items: center; }
-.row > * { flex: 1; }
-.row > p { text-align: right; }
+/* On or off shows in the knob's place and fill and in the word under it, not by colour alone. */
+button.switch { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; background: transparent; color: inherit; border-color: currentColor; font-size: min(1.25rem, 7vw); padding-block: 0.5rem; }
+.switch .state { display: grid; flex: none; justify-items: center; text-align: center; font-size: min(1.1rem, 6vw); }
+.switch .state small { font-size: 0.9rem; }
+.knob { position: relative; width: 3.6rem; height: 2rem; border: 2.5px solid; border-radius: 1rem; }
+.knob::after { content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: currentColor; }
+.switch[aria-checked="true"] .knob { background: var(--front); border-color: var(--front); }
+.switch[aria-checked="true"] .knob::after { left: auto; right: 0.2rem; background: var(--back); }
+.today { font-size: 1.35rem; font-weight: 700; }
+.message { display: grid; gap: 0.5rem; }
+h3 { font-size: 1.45rem; font-weight: 700; line-height: 1.15; }
+.message .row button { min-height: 4rem; font-size: 1.2rem; padding: 0.5rem; text-align: center; }
+.message .row { align-items: stretch; gap: 0.5rem; }
+.note { font-size: 1.15rem; font-weight: 700; color: var(--kumkum); }
+/* Faded red on the pale background is too faint to read. */
+.note .both > small { opacity: 1; }
+.wait { min-height: 4rem; }
+/* Kept off to one side, so it is not where Delete was. */
+.message .undo { justify-self: start; width: 80%; margin-top: 0.5rem; }
+/* Back stays well clear of Stop while recording. */
+button.far { margin-top: 3rem; width: auto; align-self: center; font-size: 1rem; }
+/* Headings take focus after a redraw. They are not controls, so they need no ring. */
+[tabindex="-1"]:focus { outline: none; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Side by side while there is room, one under another when the text is large. */
+.row { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
+.row > * { flex: 1 1 9rem; min-width: 0; }
+.message .row > * { flex-basis: 5.5rem; }
 
-.status { min-height: 3.2rem; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 0.9rem; }
+.how { font-size: 1rem; line-height: 1.35; margin-top: -0.7rem; }
+.left-out { font-size: 1rem; font-weight: 700; }
+body[data-screen="moving"] .row { align-items: stretch; }
+body[data-screen="moving"] .row button { text-align: center; padding-inline: 0.6rem; }
+
+.status { min-height: 3.2rem; font-size: min(1.2rem, 7.5vw); font-weight: 700; display: flex; align-items: center; gap: min(0.9rem, 4vw); }
 .status.live::before {
   content: "";
   flex: none;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: min(1.6rem, 7vw);
+  height: min(1.6rem, 7vw);
   border-radius: 50%;
   background: var(--turmeric);
   animation: pulse 1s infinite alternate;
 }
 @keyframes pulse { to { transform: scale(0.55); } }
 
-.clock { font-size: clamp(4.5rem, 24vw, 7rem); font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; min-height: 0.9em; }
+.clock { font-size: clamp(min(4.5rem, 24vw), 24vw, 7rem); white-space: nowrap; font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; min-height: 0.9em; }
 
-.figure svg { display: block; height: min(40dvh, 21rem); margin: 0 auto; }
+/* The figure takes whatever room the words leave. */
+.figure { position: relative; flex: 1 0 min(10rem, 24dvh); max-height: 21rem; }
+.figure svg { position: absolute; width: 100%; height: 100%; }
 .figure path { fill: none; stroke: var(--ink); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
 .figure .body { stroke: var(--kumkum); stroke-width: 25; }
 .figure .scene { stroke: white; stroke-width: 7; }
@@ -99,6 +140,30 @@ button.free { border-left-color: var(--leaf); }
 .kolam .faint { opacity: 0.2; }
 .kolam .drawn { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.25s linear; }
 .kolam circle { fill: currentColor; }
+
+/* Short phones: Stop stays on screen under the longest list of replies. */
+@media (max-height: 700px) {
+  body[data-screen="asking"] #app { gap: 0.5rem; padding-block: 0.75rem; }
+  body[data-screen="asking"] h2 { font-size: min(1.45rem, 8.5vw); }
+  body[data-screen="asking"] .status { min-height: 2rem; font-size: 1.05rem; }
+  body[data-screen="asking"] .choices { gap: 0.4rem; }
+  body[data-screen="asking"] button { min-height: 3.1rem; font-size: 1.2rem; padding-block: 0.2rem; }
+  body[data-screen="asking"] .kolam svg { max-height: 2.5rem; }
+}
+
+/* Short phones: the three choices and the cooker switch stay on the first screen, and moving fits. */
+@media (max-height: 700px) {
+  body[data-screen="home"] #app { gap: 0.6rem; padding-block: 0.75rem; }
+  body[data-screen="home"] h2 { font-size: min(1.45rem, 8.5vw); }
+  body[data-screen="home"] .choices { gap: 0.5rem; }
+  body[data-screen="home"] button.kind { min-height: 4.8rem; font-size: min(1.5rem, 7.3vw); padding-block: 0.4rem; }
+  body[data-screen="home"] .status { min-height: 2rem; }
+  body[data-screen="moving"] #app { gap: 0.5rem; padding-block: 0.75rem; }
+  body[data-screen="moving"] h2 { font-size: min(1.45rem, 8.5vw); }
+  body[data-screen="moving"] .how { margin-top: -0.3rem; }
+  body[data-screen="moving"] .kolam svg { max-height: 2.75rem; }
+  body[data-screen="moving"] .clock { font-size: 4.5rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before { animation: none !important; transition: none !important; }
