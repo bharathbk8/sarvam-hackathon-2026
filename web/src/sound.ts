@@ -1,6 +1,8 @@
 // Small sound helpers with no browser parts, so they can be tested.
 
 const RATE = 16000;
+const LOUD = 0.015; // softer than this is not a voice
+const VOICE_SECONDS = 0.2;
 
 /** Turns microphone samples into a 16 kHz mono WAV, the format Sarvam prefers. */
 export function toWav(chunks: Float32Array[], inputRate: number): Blob {
@@ -48,6 +50,13 @@ export function loudness(chunk: Float32Array): number {
   return Math.sqrt(sum / chunk.length);
 }
 
+/** False for a recording that is empty, silent or only a click. */
+export function hasVoice(chunks: Float32Array[], rate: number): boolean {
+  let loud = 0;
+  for (const chunk of chunks) if (loudness(chunk) > LOUD) loud += chunk.length;
+  return loud >= rate * VOICE_SECONDS;
+}
+
 /** Notices when she has finished talking, against the background noise. */
 export class Ending {
   private passed = 0;
@@ -60,7 +69,7 @@ export class Ending {
   over(level: number, seconds: number): boolean {
     this.passed += seconds;
     this.background = Math.min(this.background, level);
-    if (level > Math.max(0.015, this.background * 2.5)) {
+    if (level > Math.max(LOUD, this.background * 2.5)) {
       this.talked += seconds;
       this.quiet = 0;
     } else {

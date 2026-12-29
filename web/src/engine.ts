@@ -13,6 +13,8 @@ export type Meaning =
   | "done" | "tired" | "ready"
   | "pain" | "dizzy" | "stop" | "unclear";
 export type End = "finished" | "tired" | "pain" | "dizzy" | "stopped" | "unclear" | "limit";
+export const FAMILY_LINES = ["family_hello", "family_well_done"] as const;
+export type FamilyLine = (typeof FAMILY_LINES)[number];
 export type TimerName = "wait" | "set" | "rest" | "stove" | "give_up";
 export type Screen = "home" | "asking" | "planning" | "waiting" | "moving" | "resting" | "paused" | "ended";
 
@@ -88,7 +90,8 @@ export function next(state: State, event: Event, minutesLeft: number): Step {
 function start(kind: Kind, minutesLeft: number): Step {
   const state = { ...begin(), kind };
   if (minutesLeft < safeList.sessions[kind].minutes) return finish(state, "limit");
-  return ask(state, kind === "steps" ? "steps_when" : "hurts");
+  // family_ lines are recorded at home. The phone skips one that has no recording.
+  return ask(state, kind === "steps" ? "steps_when" : "hurts", "family_hello");
 }
 
 function ask(state: State, question: Question, ...before: string[]): Step {
@@ -109,7 +112,9 @@ function move(state: State): Step {
 }
 
 function finish(state: State, end: End): Step {
-  return { state: { ...state, screen: "ended", question: undefined, end }, effects: [say(`end_${end}`)] };
+  // A family's praise would be wrong after pain, dizziness or a session cut short.
+  const praise = end === "finished" || end === "tired" ? ["family_well_done"] : [];
+  return { state: { ...state, screen: "ended", question: undefined, end }, effects: [say(`end_${end}`, ...praise)] };
 }
 
 function whistle(state: State, minutesLeft: number): Step {

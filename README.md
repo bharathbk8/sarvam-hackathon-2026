@@ -18,6 +18,14 @@ A voice coach that helps a mother look after her health in the small gaps of her
 
 The cooker's whistle can start the strength session. The next whistle pauses it and sends her to the stove. If the phone misses a whistle, the **It whistled** button does the same job.
 
+## A voice from home
+
+A son or daughter can record a short greeting and a "well done" on her phone. Tap **Family voice** on the first screen. Each message can be up to 10 seconds long, and can be played, recorded again or deleted.
+
+The greeting plays when a session starts, before the first question. The well done plays after the coach's closing line, when she finishes a session or ends it because she is tired. It never plays after pain, dizziness or any other stop. With no recording, the coach goes on as usual.
+
+We have tested this with stand-ins for the microphone, not yet with a family member's voice on a real phone.
+
 ## How it hears the whistle
 
 The phone does this by itself, with no AI and no internet. It looks for a high sound that starts suddenly and stays on for more than a second. It compares each moment with the sound just before, so a steady fan is cancelled out.
@@ -47,6 +55,8 @@ If Sarvam or the internet is not available, the session goes on with the saved v
 ## Privacy
 
 The phone listens for the whistle by itself, and that sound never leaves it. Her answer is recorded only for a few seconds after a question. It goes to our server and then to Sarvam. We do not save it. Her minutes and last moves stay on her phone.
+
+Family messages are kept only in that browser, on that phone. They are never sent to our server, to Sarvam or anywhere else. The microphone is on only while a message is being recorded. Anyone using the same browser can play or delete them. Clearing the browser's data removes them, and some browsers clear it by themselves after a while, so do not keep the only copy of anything there.
 
 ## Set up
 

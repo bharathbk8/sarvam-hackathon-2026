@@ -66,10 +66,64 @@ describe("starting", () => {
   });
 });
 
+describe("family messages", () => {
+  test.each([
+    ["cooking", "ask_hurts"],
+    ["free", "ask_hurts"],
+    ["steps", "ask_steps_when"],
+  ] as const)("the greeting comes before the first question of a %s session", (kind, question) => {
+    const { effects } = play([{ type: "choose", kind }]);
+    expect(said(effects)).toEqual(["family_hello", question]);
+  });
+
+  test("a session started by the whistle or by voice is greeted too", () => {
+    expect(said(play([{ type: "whistle" }]).effects)).toEqual(["family_hello", "ask_hurts"]);
+    expect(said(play([{ type: "open" }, heard("start", "eaten")]).effects)).toEqual(["family_hello", "ask_steps_when"]);
+  });
+
+  test("no greeting when the daily limit ends the session at once", () => {
+    for (const event of [{ type: "choose", kind: "cooking" }, { type: "whistle" }] as Event[]) {
+      expect(said(play([event], 0).effects)).toEqual(["end_limit"]);
+    }
+  });
+
+  test("the greeting is said only once in a session", () => {
+    const later = play([{ type: "choose", kind: "steps" }, heard("steps_when", "later")]);
+    expect(said(play([{ type: "timer", name: "wait" }], 15, later.state).effects)).not.toContain("family_hello");
+    const paused = play([...COOKING, { type: "whistle" }, heard("ready", "ready")]);
+    expect(said(paused.effects)).toEqual(["ask_hurts"]);
+  });
+
+  test("well done follows the coach's closing line after a finished session", () => {
+    const { effects } = play([...SET_OVER, heard("set_end", "done"), { type: "timer", name: "set" }]);
+    expect(said(effects)).toEqual(["end_finished", "family_well_done"]);
+  });
+
+  test("well done also follows a session ended by tiredness, but not the first rest", () => {
+    const rest = play([...SET_OVER, heard("set_end", "tired")]);
+    expect(said(rest.effects)).toEqual(["rest"]);
+    const again = play([heard("set_end", "tired")], 15, { ...rest.state, screen: "asking", question: "set_end" });
+    expect(said(again.effects)).toEqual(["end_tired", "family_well_done"]);
+  });
+
+  test.each([
+    ["pain", [...SET_OVER, heard("set_end", "pain")]],
+    ["dizzy", [...SET_OVER, heard("set_end", "dizzy")]],
+    ["stopped", [...PLANNED, { type: "stop" }]],
+    ["stopped", [...SET_OVER, heard("set_end", "stop")]],
+    ["unclear", [...SET_OVER, heard("set_end", "unclear"), heard("set_end", "unclear")]],
+    ["limit", [{ type: "choose", kind: "cooking" }]],
+  ] as [string, Event[]][])("there is never a well done after %s", (end, events) => {
+    const { state, effects } = play(events, end === "limit" ? 0 : 15);
+    expect(state.end).toBe(end);
+    expect(said(effects)).toEqual([`end_${end}`]);
+  });
+});
+
 describe("before moving", () => {
   test("every session asks about pain before any move", () => {
-    expect(said(play(COOKING).effects)).toEqual(["ask_hurts"]);
-    expect(said(play([{ type: "choose", kind: "free" }]).effects)).toEqual(["ask_hurts"]);
+    expect(said(play(COOKING).effects)).toEqual(["family_hello", "ask_hurts"]);
+    expect(said(play([{ type: "choose", kind: "free" }]).effects)).toEqual(["family_hello", "ask_hurts"]);
     const steps = play([{ type: "choose", kind: "steps" }, heard("steps_when", "now")]);
     expect(said(steps.effects)).toEqual(["ask_hurts"]);
   });
@@ -122,7 +176,7 @@ describe("moving", () => {
   test("after the last set it says well done without another question", () => {
     const { state, effects } = play([...SET_OVER, heard("set_end", "done"), { type: "timer", name: "set" }]);
     expect(state.end).toBe("finished");
-    expect(said(effects)).toEqual(["end_finished"]);
+    expect(said(effects)).toEqual(["end_finished", "family_well_done"]);
     expect(state.setsDone).toBe(2);
   });
 

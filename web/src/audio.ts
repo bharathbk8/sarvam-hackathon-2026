@@ -2,10 +2,13 @@
 
 import lines from "../../shared/lines.json";
 import { LANGUAGE } from "./api";
+import { FAMILY_LINES, type FamilyLine } from "./engine";
+import { Family, isFamilyLine } from "./family";
 import { linked } from "./signals";
-import { Ending, loudness, toWav } from "./sound";
+import { Ending, hasVoice, loudness, toWav } from "./sound";
 import { WhistleListener } from "./whistle";
 
+export const MESSAGE_SECONDS = 10;
 const LONGEST_ANSWER = 6;
 const REP_SECONDS = 3;
 const STEP_TEMPO: Record<string, number> = { easy_steps: 0.66, side_steps: 0.9, slow_steps: 1 };
@@ -23,13 +26,27 @@ export function pause(seconds: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+export async function playMessage(line: FamilyLine, signal: AbortSignal): Promise<void> {
+  const player = new Phone();
+  try {
+    await player.say(line, signal);
+  } finally {
+    player.close();
+  }
+}
+
 export class Phone {
   private context = new AudioContext();
-  private voice = new Map<string, Promise<AudioBuffer>>();
+  private voice = new Map<string, Promise<AudioBuffer | null>>();
   private microphone: MediaStream | null = null;
   private onSamples: ((chunk: Float32Array) => void) | null = null;
+  private closed = false;
 
-  constructor(private onWhistle: () => void) {}
+  /** Without `onWhistle` the phone does not listen for the cooker, as when recording a family message. */
+  constructor(
+    private onWhistle?: () => void,
+    private family = new Family(),
+  ) {}
 
   get hears(): boolean {
     return Boolean(this.microphone?.getAudioTracks().some((track) => track.readyState === "live"));
@@ -38,7 +55,9 @@ export class Phone {
   /** Must be called from a tap, or the browser keeps the sound off. */
   async open(): Promise<void> {
     const ready = this.context.resume();
-    for (const line of Object.keys(lines)) this.load(line).catch(() => this.voice.delete(line));
+    for (const line of [...Object.keys(lines), ...FAMILY_LINES]) {
+      this.load(line).catch(() => this.voice.delete(line));
+    }
     await ready;
     await this.openMicrophone();
   }
@@ -46,7 +65,7 @@ export class Phone {
   async say(line: string, signal: AbortSignal): Promise<void> {
     if (this.context.state !== "running") await this.context.resume();
     const buffer = await this.load(line);
-    if (signal.aborted) return;
+    if (!buffer || signal.aborted) return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.connect(this.context.destination);
@@ -81,59 +100,124 @@ export class Phone {
     await pause(0.25, signal);
     if (signal.aborted) return null;
 
-    const chunks: Float32Array[] = [];
     const ending = new Ending(LONGEST_ANSWER);
     const finished = new AbortController();
     let part: Float32Array[] = [];
-    this.onSamples = (chunk) => {
-      chunks.push(chunk);
+    const chunks = await this.capture(LONGEST_ANSWER + 1, linked([signal, finished.signal]), (chunk) => {
       part.push(chunk);
       const length = part.length * chunk.length;
       if (length < this.context.sampleRate / 10) return;
       const level = Math.sqrt(part.reduce((sum, piece) => sum + loudness(piece) ** 2, 0) / part.length);
       part = [];
       if (ending.over(level, length / this.context.sampleRate)) finished.abort();
-    };
-    await pause(LONGEST_ANSWER + 1, linked([signal, finished.signal]));
-    this.onSamples = null;
+    });
     if (signal.aborted || !chunks.length) return null;
     this.tick(440, 0.12);
     return toWav(chunks, this.context.sampleRate);
   }
 
-  private load(line: string): Promise<AudioBuffer> {
+  /**
+   * Records a family message until `done` aborts or the time is up. `left` throws it away
+   * and turns the microphone off at once, even while the phone is still asking to use it.
+   */
+  async recordMessage(
+    done: AbortSignal,
+    left: AbortSignal,
+    started: () => void,
+  ): Promise<Blob | "refused" | "silent" | null> {
+    const stop = linked([done, left]);
+    const close = () => this.close();
+    left.addEventListener("abort", close, { once: true });
+    try {
+      if (stop.aborted) return null;
+      await this.context.resume();
+      await this.openMicrophone();
+      if (stop.aborted) return null;
+      if (!this.hears) return "refused";
+      this.tick(660, 0.18);
+      await pause(0.25, stop);
+      if (stop.aborted) return null;
+      started();
+      const chunks = await this.capture(MESSAGE_SECONDS, stop);
+      if (left.aborted) return null;
+      const rate = this.context.sampleRate;
+      return hasVoice(chunks, rate) ? toWav(chunks, rate) : "silent";
+    } finally {
+      left.removeEventListener("abort", close);
+      this.close();
+    }
+  }
+
+  /** Turns the microphone and the speaker off for good. */
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.closeMicrophone();
+    void this.context.close();
+  }
+
+  /** Collects the microphone's sound until the time is up or `signal` aborts. */
+  private async capture(
+    seconds: number,
+    signal: AbortSignal,
+    each?: (chunk: Float32Array) => void,
+  ): Promise<Float32Array[]> {
+    const chunks: Float32Array[] = [];
+    this.onSamples = (chunk) => {
+      chunks.push(chunk);
+      each?.(chunk);
+    };
+    await pause(seconds, signal);
+    this.onSamples = null;
+    return chunks;
+  }
+
+  private load(line: string): Promise<AudioBuffer | null> {
     let sound = this.voice.get(line);
     if (!sound) {
-      sound = fetch(`/voice/${LANGUAGE}/${line}.mp3`)
-        .then((response) => {
-          if (!response.ok) throw new Error(`No recording for ${line}`);
-          return response.arrayBuffer();
-        })
-        .then((data) => this.context.decodeAudioData(data));
+      sound = this.file(line).then((data) => data && this.context.decodeAudioData(data));
       this.voice.set(line, sound);
     }
     return sound;
   }
 
+  /** Null for a family message that was never recorded. */
+  private async file(line: string): Promise<ArrayBuffer | null> {
+    if (isFamilyLine(line)) return (await this.family.read(line))?.arrayBuffer() ?? null;
+    const response = await fetch(`/voice/${LANGUAGE}/${line}.mp3`);
+    if (!response.ok) throw new Error(`No recording for ${line}`);
+    return response.arrayBuffer();
+  }
+
   private async openMicrophone(): Promise<void> {
     if (this.microphone) return;
     try {
-      // The phone's own clean-up can remove a whistle, so we ask for the plain sound.
+      // The phone's own clean-up can remove a whistle, so for that we ask for the plain sound.
+      // A family message is for her ears, so there the clean-up helps.
+      const clean = !this.onWhistle;
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        audio: { channelCount: 1, echoCancellation: clean, noiseSuppression: clean, autoGainControl: clean },
       });
+      this.microphone = stream;
+      // The screen may have been left while the phone was asking.
+      if (this.closed) return this.closeMicrophone();
       await this.context.audioWorklet.addModule("/capture.js");
       const capture = new AudioWorkletNode(this.context, "capture", { numberOfOutputs: 0 });
-      const whistle = new WhistleListener(this.context.sampleRate);
+      const whistle = this.onWhistle && new WhistleListener(this.context.sampleRate);
       capture.port.onmessage = ({ data }) => {
         this.onSamples?.(data);
-        if (whistle.heard(data)) this.onWhistle();
+        if (whistle?.heard(data)) this.onWhistle!();
       };
       this.context.createMediaStreamSource(stream).connect(capture);
-      this.microphone = stream;
     } catch (error) {
+      this.closeMicrophone();
       console.warn("No microphone, so the buttons are used instead", error);
     }
+  }
+
+  private closeMicrophone(): void {
+    this.microphone?.getTracks().forEach((track) => track.stop());
+    this.microphone = null;
   }
 
   private tick(pitch: number, length = 0.07): void {

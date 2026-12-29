@@ -1,6 +1,6 @@
 // The words on the screen: Tamil first, with English below.
 
-import type { Kind, Meaning, Question } from "./engine";
+import type { FamilyLine, Kind, Meaning, Question } from "./engine";
 
 export type Words = [tamil: string, english: string];
 
@@ -36,6 +36,32 @@ export const WORDS = {
   rest: ["ஓய்வு எடுங்கள்", "Rest"],
   again: ["முதல் பக்கம்", "Back to the start"],
 } satisfies Record<string, Words>;
+
+export const FAMILY = {
+  title: ["குடும்பத்தின் குரல்", "Family voice"],
+  private: [
+    "பதிவுகள் இந்த போனில் மட்டுமே இருக்கும். எங்கும் அனுப்பப்படாது.",
+    "Recordings stay only in this browser, on this phone. They are never sent anywhere.",
+  ],
+  record: ["பதிவு செய்", "Record"],
+  play: ["கேட்க", "Play"],
+  redo: ["மறுபடி", "Record again"],
+  delete: ["நீக்கு", "Delete"],
+  speak: ["இப்போது பேசுங்கள்", "Speak now"],
+  refused: [
+    "மைக் கிடைக்கவில்லை. மைக்கை அனுமதித்து, மறுபடி முயலுங்கள்.",
+    "The microphone is not available. Allow it in the browser settings, then try again.",
+  ],
+  silent: ["குரல் கேட்கவில்லை. அதனால் சேமிக்கவில்லை.", "No voice was heard, so nothing was saved."],
+  notSaved: ["சேமிக்க முடியவில்லை.", "This browser could not save the recording."],
+  notDeleted: ["நீக்க முடியவில்லை.", "Could not delete it."],
+  notPlayed: ["இயக்க முடியவில்லை. மறுபடி பதிவு செய்யுங்கள்.", "It would not play. Please record it again."],
+} satisfies Record<string, Words>;
+
+export const MESSAGES: Record<FamilyLine, Words> = {
+  family_hello: ["வரவேற்பு", "Greeting, before a session"],
+  family_well_done: ["பாராட்டு", "Well done, after a session"],
+};
 
 export const KINDS: Record<Kind, Words> = {
   cooking: ["சமையல் நடக்கிறது", "Food is cooking · 5 min"],

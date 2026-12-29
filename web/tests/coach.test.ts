@@ -23,7 +23,7 @@ test("runs a short session from the first tap to the end", async () => {
   coach.send({ type: "choose", kind: "cooking" });
   await settle();
 
-  expect(spoken).toEqual(["ask_hurts", "lets_go", "move_heel_drops", "end_finished"]);
+  expect(spoken).toEqual(["family_hello", "ask_hurts", "lets_go", "move_heel_drops", "end_finished", "family_well_done"]);
   expect(coach.state.end).toBe("finished");
   expect(tools.finished).toHaveBeenCalledTimes(1);
 });
@@ -33,7 +33,7 @@ test("stopping cancels the sound, so nothing old is said afterwards", async () =
   let signal: AbortSignal | undefined;
   const { coach, tools } = setup({
     say: vi.fn((line: string, given: AbortSignal) => {
-      if (line !== "ask_hurts") return Promise.resolve();
+      if (line !== "family_hello") return Promise.resolve();
       signal = given;
       return new Promise<void>((resolve) => (finishSpeaking = resolve));
     }),

@@ -5,15 +5,18 @@ import "@fontsource/baloo-thambi-2/latin-700.css";
 import "./style.css";
 import lines from "../../shared/lines.json";
 import { getPlan, sendAnswer } from "./api";
-import { pause, Phone } from "./audio";
+import { MESSAGE_SECONDS, pause, Phone, playMessage } from "./audio";
 import { Coach } from "./coach";
 import { Diary } from "./diary";
-import { WAIT_SECONDS, type Kind, type State } from "./engine";
+import { FAMILY_LINES, WAIT_SECONDS, type FamilyLine, type Kind, type State } from "./engine";
+import { Family } from "./family";
 import { showMove } from "./figures";
-import { KINDS, MOVES, REPLIES, WORDS, type Words } from "./words";
+import { linked } from "./signals";
+import { FAMILY, KINDS, MESSAGES, MOVES, REPLIES, WORDS, type Words } from "./words";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const diary = new Diary(localStorage);
+const family = new Family();
 let phone: Phone | null = null;
 let stopFigure = () => {};
 let thinking = false;
@@ -66,7 +69,12 @@ const button = (words: Words, action: () => void, look = "") =>
   h("button", { class: look, type: "button", onclick: action }, both(words));
 
 function caption(): Words {
-  if (coach.doing.what === "saying") lastLine = coach.doing.line;
+  const { state, doing } = coach;
+  if (doing.what === "saying") {
+    // A family message has no written line, so the question that follows it is shown.
+    if (doing.line in lines) lastLine = doing.line;
+    else if (state.screen === "asking") lastLine = `ask_${state.question}`;
+  }
   const line = lines[lastLine as keyof typeof lines];
   return [line["ta-IN"], line.en];
 }
@@ -92,10 +100,121 @@ function kolam(state: State): HTMLElement {
   return holder;
 }
 
+// The Family voice screen. Null while it is closed.
+let voices: {
+  saved: Partial<Record<FamilyLine, boolean>>;
+  recording?: { line: FamilyLine; since?: number };
+  note?: { line: FamilyLine; words: Words };
+  /** Aborted on leaving, so nothing on this screen goes on behind the welcome screen. */
+  left: AbortController;
+} | null = null;
+let recordingDone = new AbortController();
+let playing = new AbortController();
+
+async function openFamily(): Promise<void> {
+  const view: NonNullable<typeof voices> = { saved: {}, left: new AbortController() };
+  voices = view;
+  render();
+  for (const line of FAMILY_LINES) view.saved[line] = Boolean(await family.read(line));
+  render();
+}
+
+function closeFamily(): void {
+  voices?.left.abort();
+  voices = null;
+  render();
+}
+
+async function record(line: FamilyLine): Promise<void> {
+  const view = voices!;
+  if (view.recording) return;
+  playing.abort();
+  recordingDone = new AbortController();
+  view.note = undefined;
+  view.recording = { line };
+  render();
+  try {
+    const clip = await new Phone().recordMessage(recordingDone.signal, view.left.signal, () => {
+      view.recording = { line, since: Date.now() };
+      render();
+    });
+    if (clip === "refused" || clip === "silent") view.note = { line, words: FAMILY[clip] };
+    else if (clip) {
+      await family.save(line, clip);
+      view.saved[line] = true;
+    }
+  } catch (error) {
+    console.error("Could not keep a family message", error);
+    view.note = { line, words: FAMILY.notSaved };
+  }
+  view.recording = undefined;
+  render();
+}
+
+async function play(line: FamilyLine): Promise<void> {
+  const view = voices!;
+  playing.abort();
+  playing = new AbortController();
+  view.note = undefined;
+  render();
+  await playMessage(line, linked([playing.signal, view.left.signal])).catch((error) => {
+    console.error("Could not play a family message", error);
+    view.note = { line, words: FAMILY.notPlayed };
+    render();
+  });
+}
+
+async function remove(line: FamilyLine): Promise<void> {
+  const view = voices!;
+  playing.abort();
+  view.note = undefined;
+  try {
+    await family.delete(line);
+    view.saved[line] = false;
+  } catch (error) {
+    console.error("Could not delete a family message", error);
+    view.note = { line, words: FAMILY.notDeleted };
+  }
+  render();
+}
+
+function familyScreen({ saved, recording, note }: NonNullable<typeof voices>): Child[] {
+  const back = button(WORDS.again, closeFamily, "quiet");
+  if (recording) {
+    const status = recording.since ? FAMILY.speak : WORDS.thinking;
+    return [
+      both(MESSAGES[recording.line], "h2"),
+      h("div", { class: recording.since ? "status live" : "status", role: "status" }, both(status)),
+      h("div", { class: "clock" }),
+      button(WORDS.stop, () => recordingDone.abort(), "stop"),
+      back,
+    ];
+  }
+  const messages = FAMILY_LINES.map((line) =>
+    h(
+      "section",
+      { class: "message" },
+      both(MESSAGES[line], "h3"),
+      saved[line]
+        ? h(
+            "div",
+            { class: "row" },
+            button(FAMILY.play, () => play(line), "main"),
+            button(FAMILY.redo, () => record(line)),
+            button(FAMILY.delete, () => remove(line), "warn"),
+          )
+        : button(FAMILY.record, () => record(line)),
+      note?.line === line && h("p", { class: "note", role: "alert" }, both(note.words)),
+    ),
+  );
+  return [both(FAMILY.title, "h2"), both(FAMILY.private, "p"), ...messages, back];
+}
+
 function welcome(): HTMLElement[] {
   return [
     h("header", {}, both(WORDS.title, "h1"), both(WORDS.promise, "p")),
     h("button", { class: "main huge", type: "button", onclick: open }, both(WORDS.start)),
+    button(FAMILY.title, openFamily, "quiet"),
     h("footer", {}, both(WORDS.doctor, "p"), both(WORDS.microphone, "p"), both(WORDS.notAlarm, "p")),
   ];
 }
@@ -155,15 +274,17 @@ function screen(state: State): Child[] {
 let shown = "";
 function render(): void {
   const { state, doing } = coach;
-  document.body.dataset.screen = phone ? state.screen : "welcome";
-  document.body.classList.toggle("live", doing.what === "listening" && !thinking);
-  const now = JSON.stringify([!phone, state, doing, thinking, coach.voiceWorks]);
+  document.body.dataset.screen = phone ? state.screen : voices ? "family" : "welcome";
+  const live = voices ? Boolean(voices.recording?.since) : doing.what === "listening" && !thinking;
+  document.body.classList.toggle("live", live);
+  const now = JSON.stringify([!phone, state, doing, thinking, coach.voiceWorks, voices]);
   if (now === shown) return;
   shown = now;
 
   stopFigure();
   stopFigure = () => {};
-  app.replaceChildren(...(phone ? screen(state).filter((child): child is Node => child instanceof Node) : welcome()));
+  const children = phone ? screen(state) : voices ? familyScreen(voices) : welcome();
+  app.replaceChildren(...children.filter((child): child is Node => child instanceof Node));
   const figure = app.querySelector(".figure");
   if (figure) stopFigure = showMove(figure, state.sets[state.setsDone].move);
   tick();
@@ -174,6 +295,11 @@ function tick(): void {
   const running = doing.what === "moving" || doing.what === "waiting" ? doing : null;
   const passed = running ? Math.min(running.seconds, (Date.now() - running.since) / 1000) : 0;
   const clock = app.querySelector(".clock");
+  if (voices) {
+    const since = voices.recording?.since;
+    if (clock) clock.textContent = since ? String(Math.max(0, Math.ceil(MESSAGE_SECONDS - (Date.now() - since) / 1000))) : "";
+    return;
+  }
   if (clock) {
     const planned = state.screen === "waiting" ? WAIT_SECONDS : 0;
     const left = Math.ceil(running ? running.seconds - passed : planned);
